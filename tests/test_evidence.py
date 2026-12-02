@@ -181,8 +181,7 @@ class EvidenceTests(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Deterministic reconstruction. Fixtures are synthetic; no supplied dataset row,
-# expected sample label or real identifier appears in any assertion below.
+# Deterministic reconstruction. Fixtures are synthetic and minimal.
 # ---------------------------------------------------------------------------
 
 ENTITY = "user_fixture"

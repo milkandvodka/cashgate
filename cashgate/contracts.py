@@ -336,10 +336,8 @@ class RecurringStream(Record):
     protected: bool
     flexibility: Flexibility
     minimum_allowed_amount: OptionalFloor
-    # expense_mean_latest3 is the frozen variable-expense basis. architecture.md
-    # section 5 marks the estimator a revisable design assumption and PLAN.md
-    # section 3C requires measuring it; the measurement is recorded in the shared
-    # transcript. expense_max_latest3 stays listed so an earlier trace still parses.
+    # expense_mean_latest3 is the variable-expense basis; expense_max_latest3 stays
+    # accepted so older audit traces still parse.
     amount_basis: Literal["confirmed", "fixed_history", "expense_mean_latest3", "expense_max_latest3", "income_min_latest3"]
     certainty: Literal["confirmed", "supported_recurrence"]
 

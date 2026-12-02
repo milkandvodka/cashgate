@@ -1,4 +1,4 @@
-"""Deterministic cash-flow expansion and replay; architecture.md section 6.
+"""Deterministic cash-flow expansion and replay.
 
 Nothing here chooses a plan or reads a preference. It expands the reconstructed
 state into dated cash movements, replays a candidate's payments against them, and

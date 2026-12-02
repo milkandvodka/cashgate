@@ -1,6 +1,6 @@
-"""Eligible candidates, official ranking, verification and output serialization.
+"""Eligible candidates, ranking, verification and output serialization.
 
-architecture.md sections 7 and 8 own every rule here. The model never reaches this
+docs/architecture.md describes every rule here. The model never reaches this
 module: candidates are finite and enumerated, each is replayed by the forecast, and
 the explanation is written from the verified plan rather than generated.
 """
@@ -119,8 +119,8 @@ def generate_candidates(
     methods = profile.approved_methods
     deadline = bill.due_date
     full = bill.amount_due
-    # Every supplied bill carries one full-payment offer, used as the tie
-    # reference for plans that the challenge does not draw from an offer.
+    # Every bill carries one pay-in-full term, used as the tie reference for
+    # plans that no vendor term defines (part-payment and deferral).
     reference = next((option.term_id for option in state.payment_terms
                       if option.method == "full_payment"), None)
     sets = tuple(_change_sets(_eligible_changes(state)))
@@ -350,7 +350,7 @@ def parse_changes(text: str) -> tuple[tuple[str, str, Decimal | None], ...]:
 
 
 def output_row(decision: Decision) -> dict[str, str]:
-    """The eight submission columns for one bill, in contract order."""
+    """The eight payment-run columns for one bill, in contract order."""
     earliest = decision.earliest_full_payment_date
     return {
         "bill_id": decision.bill_id,

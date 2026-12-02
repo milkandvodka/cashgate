@@ -303,8 +303,8 @@ def run_smoke_check(dataset_dir: Path, artifacts_dir: Path) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Deterministic financial reconstruction. architecture.md sections 5 and 6 own
-# every rule below; each design assumption is cited where it is applied.
+# Deterministic cash-state reconstruction. docs/architecture.md describes every
+# rule below; each design assumption is noted where it is applied.
 # ---------------------------------------------------------------------------
 
 POLICY_VERSION = "reconstruct-v1"
@@ -356,8 +356,8 @@ def _issue(code: str, message: str, refs, blocking: bool) -> StateIssue:
 def _group_key(event: LedgerTxn) -> tuple[str, ...]:
     """Obligation identity from supplied structured columns only.
 
-    architecture.md section 5 forbids treating category alone as stream identity
-    and requires separating recurring bills by actual obligation, so the
+    Category alone is never stream identity: recurring costs are separated by
+    actual obligation, so the
     flexibility and reduction floor governing one obligation are part of its
     identity. Event description text is deliberately never parsed.
     """
@@ -446,7 +446,7 @@ def _safer_key(claim: EvidenceClaim, direction: str):
 
 
 def _prefer(group, direction: str | None):
-    """Apply the organizer precedence order; report an unorderable conflict."""
+    """Apply the conflict precedence order; report an unorderable conflict."""
     if len(group) == 1:
         return group[0], False
     tier = min(OPERATION_TIER[claim.operation] for claim in group)
@@ -672,8 +672,7 @@ def _confirmations(resolved, run_date: date, horizon_end: date):
 def _confirmed_cadence(dates):
     """Monthly timing from a confirmation plus at least one prior occurrence.
 
-    architecture.md section 5 lets an explicit confirmation establish a stream
-    without three historical rows when amount, timing and duration are supported.
+    An explicit confirmation may establish a stream without three historical rows when amount, timing and duration are supported.
     A shared day of month across successive months is that support; two dates with
     an arbitrary gap are not, and stay unresolved.
     """
@@ -699,11 +698,8 @@ def _observations(resolved, run_date: date):
 def _estimate(direction: str, amounts):
     """Forecast policy amount bases, exactly as the contract enumerates them.
 
-    Variable expenses use the mean of the latest eligible occurrences rather than
-    their maximum. architecture.md section 5 marks this estimator a revisable
-    design assumption and PLAN.md section 3C requires exposing it with measured
-    results; the maximum projected a median 7.7% understatement of safe capacity
-    across the public examples, and the mean measured zero median error. The
+    Variable expenses use the mean of the latest eligible occurrences; recurring
+    receipts use the minimum, a deliberately conservative cash forecast. The
     choice is one global policy, never a per-bill adjustment.
     """
     if direction == "credit":
@@ -761,8 +757,7 @@ def _streams(resolved, profile: EntityProfile, run_date: date, horizon_end: date
             amount, basis = _estimate(direction, [item.amount for item in window])
             certainty = "supported_recurrence"
             latest = items[-1].cash_date
-        # dataset_audit.md: a spending change references the latest historical
-        # occurrence of its stream, which can settle later than the cadence run.
+        # A cost cut references the latest historical occurrence of its stream, which can settle later than the cadence run.
         anchor = items[-1].event
         streams.append(RecurringStream(
             stream_id=_identity("stream", profile.entity_id, *key),
@@ -1036,8 +1031,7 @@ def needs_evidence(bundle: BillContext, state: FinancialState) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Evidence extraction. architecture.md section 5 owns these rules. The model
-# proposes facts about the supplied records; it never computes a balance, picks
+# Evidence extraction. The model proposes facts about the supplied records; it never computes a balance, picks
 # an output label, or bypasses the local validation in build_state.
 # ---------------------------------------------------------------------------
 
@@ -1096,7 +1090,7 @@ def _event_payload(event: LedgerTxn) -> dict:
 
 
 def _relevant_events(bundle: BillContext) -> list[LedgerTxn]:
-    """The records evidence can speak about, kept compact per architecture.md 5.
+    """The records evidence can speak about, kept compact.
 
     Anything an evidence record references is included, as is every uncleared
     record. Settled history is trimmed to the same latest-occurrence window the
@@ -1120,7 +1114,7 @@ def _relevant_events(bundle: BillContext) -> list[LedgerTxn]:
 
 
 def _bundle_payload(bundle: BillContext) -> dict:
-    """One bill's evidence, with no other entity's records and no sample labels."""
+    """One bill's evidence, with no other entity's records."""
     bill, profile = bundle.bill, bundle.profile
     return {
         "bill": {
