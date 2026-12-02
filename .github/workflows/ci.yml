@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        run: |
+          pip install uv
+          uv sync --frozen
+
+      - name: Unit and end-to-end tests (no model, no network)
+        run: uv run python -m unittest discover -s tests
+
+      - name: The committed runs still verify (hash chain, rows, audit files)
+        run: |
+          uv run python -m cashgate verify --out out
+          uv run python -m cashgate verify --out holdout/out
+
+      - name: The answer keys rebuild exactly from their seeds
+        run: |
+          uv run python -m cashgate generate --seed 2026 --data /tmp/dev/data --truth /tmp/dev/truth
+          uv run python -m cashgate generate --seed 4242 --data /tmp/holdout/data --truth /tmp/holdout/truth
+          diff -r /tmp/dev/truth truth
+          diff -r /tmp/holdout/truth holdout/truth
+          diff -r --exclude=documents /tmp/dev/data data
+          diff -r --exclude=documents /tmp/holdout/data holdout/data
+
+      - name: Offline run reproduces every decision that needs no model
+        run: |
+          uv run python -m cashgate run --offline --data data --out /tmp/offline --artifacts /tmp/artifacts
+          uv run python - <<'EOF'
+          import csv
+          committed = {r["bill_id"]: r for r in csv.DictReader(open("out/payment_run.csv", encoding="utf-8"))}
+          offline = list(csv.DictReader(open("/tmp/offline/payment_run.csv", encoding="utf-8")))
+          assert offline, "offline run decided nothing"
+          mismatched = [r["bill_id"] for r in offline if committed.get(r["bill_id"]) != r]
+          assert not mismatched, f"offline decisions differ from the committed run: {mismatched}"
+          print(f"{len(offline)} offline decisions identical to the committed run")
+          EOF
