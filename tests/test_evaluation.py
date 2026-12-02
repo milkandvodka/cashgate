@@ -1,6 +1,7 @@
 import csv
 import shutil
 import tempfile
+from decimal import Decimal
 import unittest
 from pathlib import Path
 
@@ -76,6 +77,21 @@ class EvaluationTest(unittest.TestCase):
         self.assertAlmostEqual(headline["exception_precision"], round((expected_count - 1) / expected_count, 4))
         self.assertEqual(headline["decided_but_unresolvable"], 1)
 
+    def test_baseline_ladder_replays_naive_policies_on_the_true_ledger(self):
+        ladder = self.score(self.run_dir(self.expected, self.expected_exceptions))["ladder"]
+        self.assertEqual(list(ladder), ["pay_on_due_date", "balance_check", "ledger_only", "cashgate"])
+        holds = sum(row["outcome"] == "hold" for row in self.expected)
+        # A bill with no safe plan breaches the reserve if it is paid in full when due.
+        self.assertGreaterEqual(ladder["pay_on_due_date"]["unsafe"], holds)
+        self.assertEqual(ladder["pay_on_due_date"]["approved"], len(self.expected))
+        self.assertEqual(ladder["cashgate"]["unsafe"], 0)
+        self.assertEqual(ladder["cashgate"]["missed_payable"], 0)
+        for row in ladder.values():
+            self.assertLessEqual(row["unsafe"], row["approved"])
+        self.assertGreater(Decimal(ladder["pay_on_due_date"]["reserve_shortfall"]), 0)
+        # Without reading evidence, the bills whose facts sit in emails or scans go unresolved.
+        self.assertGreater(ladder["ledger_only"]["unresolved"], 0)
+
     def test_report_written(self):
         result = self.score(self.run_dir(self.expected, self.expected_exceptions))
         folder = Path(tempfile.mkdtemp(dir=self.temp.name))
@@ -83,6 +99,16 @@ class EvaluationTest(unittest.TestCase):
         text = (folder / "report.md").read_text(encoding="utf-8")
         self.assertIn("Decision match rate", text)
         self.assertIn("Exceptions", text)
+        self.assertIn("Compared with simpler controllers", text)
+        self.assertIn("95% CI", text)
+
+    def test_match_rate_carries_a_wilson_interval(self):
+        headline = self.score(self.run_dir(self.expected, self.expected_exceptions))["headline"]
+        low, high = headline["decision_match_ci"]
+        self.assertEqual(high, 1.0)
+        # Wilson lower bound for n out of n at 95%: n / (n + 1.96^2).
+        n = len(self.expected)
+        self.assertAlmostEqual(low, round(n / (n + 1.96 ** 2), 4), places=4)
 
 
 if __name__ == "__main__":

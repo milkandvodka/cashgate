@@ -18,7 +18,8 @@ from pathlib import Path
 
 from .contracts import CostCut, FinancialState
 from .data import load_dataset
-from .decision import parse_changes, parse_plan
+from .decision import UnresolvedStateError, choose_decision, output_row, parse_changes, parse_plan
+from .evidence import build_state
 from .forecast import forecast
 
 FIELDS = ("safe_to_pay_today", "outcome", "payment_method", "schedule",
@@ -40,8 +41,9 @@ def _same(field: str, ours: str, theirs: str) -> bool:
     return ours == theirs
 
 
-def _replay_against_truth(state: FinancialState, row: dict) -> list[str]:
-    """Run the agent's plan through the true ledger; return what went wrong."""
+def _replay_against_truth(state: FinancialState, row: dict) -> tuple[list[str], Decimal]:
+    """Run a plan through the true ledger; return what went wrong and how far
+    below the reserve the balance would have gone."""
     by_anchor = {stream.anchor_txn_id: stream for stream in state.streams}
     cuts, problems = [], []
     for action, txn_id, amount in parse_changes(row["cost_cuts"]):
@@ -51,12 +53,79 @@ def _replay_against_truth(state: FinancialState, row: dict) -> list[str]:
             continue
         cuts.append(CostCut(action=action, txn_id=txn_id, stream_id=stream.stream_id, new_amount=amount))
     result = forecast(state, parse_plan(row["schedule"]), tuple(cuts))
+    shortfall = max(Decimal(0), state.minimum_balance - result.minimum_projected_balance)
     if result.first_breach is not None:
         problems.append(f"balance {result.first_breach.balance} below reserve "
                         f"{state.minimum_balance} on {result.first_breach.date}")
     if not result.completed:
         problems.append("plan does not pay the bill in full by its due date")
-    return problems
+    return problems, shortfall
+
+
+def _naive_row(schedule: str) -> dict:
+    return {"schedule": schedule, "cost_cuts": "none"}
+
+
+def _ladder(dataset, states: dict, expected: dict, decided: dict) -> dict:
+    """The same bills decided four ways, every payment replayed on the true ledger.
+
+    pay_on_due_date: pay every bill in full on its due date.
+    balance_check:   pay in full today if today's balance stays above the reserve.
+    ledger_only:     cashgate's rules on the bank ledger alone, reading no evidence.
+    cashgate:        the run being evaluated.
+    """
+    bills = {bill.bill_id: bill for bill in dataset.bills}
+    policies: dict[str, dict] = {}
+    for name in ("pay_on_due_date", "balance_check", "ledger_only", "cashgate"):
+        policies[name] = {}
+        for bill_id in expected:
+            bill, state = bills[bill_id], states[bill_id]
+            if name == "pay_on_due_date":
+                row = _naive_row(f"{bill.due_date.isoformat()}:{bill.amount_due}")
+            elif name == "balance_check":
+                fits = state.opening_balance - bill.amount_due >= state.minimum_balance
+                row = _naive_row(f"{bill.run_date.isoformat()}:{bill.amount_due}" if fits else "none")
+            elif name == "ledger_only":
+                try:
+                    row = output_row(choose_decision(build_state(dataset.context(bill_id))))
+                except UnresolvedStateError:
+                    row = None
+            else:
+                row = decided.get(bill_id)
+            policies[name][bill_id] = row
+    ladder = {}
+    for name, rows in policies.items():
+        approved = unsafe = missed = unresolved = exact = 0
+        shortfall = Decimal(0)
+        for bill_id, row in rows.items():
+            if row is None:
+                unresolved += 1
+            elif parse_plan(row["schedule"]):
+                approved += 1
+                problems, gap = _replay_against_truth(states[bill_id], row)
+                if gap > 0 or any("cost cut" in problem for problem in problems):
+                    unsafe += 1
+                    shortfall += gap
+            if (row is None or not parse_plan(row["schedule"])) and expected[bill_id]["outcome"] != "hold":
+                missed += 1
+            if row is not None and "outcome" in row:
+                exact += all(_same(field, row[field], expected[bill_id][field]) for field in FIELDS)
+        ladder[name] = {
+            "approved": approved, "unsafe": unsafe, "reserve_shortfall": str(shortfall.quantize(Decimal("0.01"))),
+            "missed_payable": missed, "unresolved": unresolved,
+            "exact_match": exact if name in {"ledger_only", "cashgate"} else None,
+        }
+    return ladder
+
+
+def wilson(hits: int, total: int, z: float = 1.96) -> list[float] | None:
+    """95% Wilson score interval for hits/total; honest at small n and at 100%."""
+    if total == 0:
+        return None
+    p = hits / total
+    centre = (p + z * z / (2 * total)) / (1 + z * z / total)
+    half = z * ((p * (1 - p) / total + z * z / (4 * total * total)) ** 0.5) / (1 + z * z / total)
+    return [round(max(0.0, centre - half), 4), round(min(1.0, centre + half), 4)]
 
 
 def usage_totals(ledger: Path) -> dict:
@@ -99,6 +168,8 @@ def evaluate(data_dir: Path, truth_dir: Path, run_dir: Path, ledger: Path) -> di
     flagged = _rows(run_dir / "exceptions.csv")
     scenarios = json.loads((truth_dir / "scenarios.json").read_text(encoding="utf-8"))
 
+    states = {bill_id: FinancialState.model_validate_json(
+        (truth_dir / "states" / f"{bill_id}.json").read_text(encoding="utf-8")) for bill_id in expected}
     field_hits, exact = Counter(), 0
     confusion = Counter()
     unsafe, unreadable, misses = [], [], []
@@ -113,10 +184,9 @@ def evaluate(data_dir: Path, truth_dir: Path, run_dir: Path, ledger: Path) -> di
         if ours is not None:
             for field in FIELDS:
                 field_hits[field] += _same(field, ours[field], theirs[field])
-            state = FinancialState.model_validate_json(
-                (truth_dir / "states" / f"{bill_id}.json").read_text(encoding="utf-8"))
+            state = states[bill_id]
             if parse_plan(ours["schedule"]):
-                problems = _replay_against_truth(state, ours)
+                problems, _ = _replay_against_truth(state, ours)
                 if problems:
                     unsafe.append({"bill_id": bill_id, "problems": problems})
         exact += matched
@@ -142,6 +212,7 @@ def evaluate(data_dir: Path, truth_dir: Path, run_dir: Path, ledger: Path) -> di
     headline = {
         "bills": len(dataset.bills),
         "decision_match_rate": round(exact / decision_bills, 4) if decision_bills else None,
+        "decision_match_ci": wilson(exact, decision_bills),
         "exception_precision": round(len(true_positive) / len(flagged), 4) if flagged else 1.0,
         "exception_recall": round(len(true_positive) / len(expected_exceptions), 4) if expected_exceptions else 1.0,
         "unsafe_payments": len(unsafe),
@@ -156,6 +227,7 @@ def evaluate(data_dir: Path, truth_dir: Path, run_dir: Path, ledger: Path) -> di
                    "exception_reason_matches": reason_match, "missing_from_run": unreadable},
         "field_match": {field: f"{field_hits[field]}/{agent_decided}" for field in FIELDS},
         "outcome_confusion": {f"{theirs} -> {ours}": count for (theirs, ours), count in sorted(confusion.items())},
+        "ladder": _ladder(dataset, states, expected, decided),
         "by_scenario": {tag: f"{hit}/{total}" for tag, (hit, total) in sorted(by_tag.items())},
         "unsafe": unsafe,
         "misses": misses,
@@ -164,6 +236,18 @@ def evaluate(data_dir: Path, truth_dir: Path, run_dir: Path, ledger: Path) -> di
                              for bill_id, row in sorted(flagged.items())],
         "usage": usage,
     }
+
+
+LADDER_NAMES = {
+    "pay_on_due_date": "Pay every bill in full on its due date",
+    "balance_check": "Pay today if today's balance covers it",
+    "ledger_only": "cashgate rules, bank ledger only (no model)",
+    "cashgate": "**cashgate**",
+}
+
+
+def _ci(interval) -> str:
+    return "n/a" if interval is None else f"{interval[0] * 100:.1f}-{interval[1] * 100:.1f}%"
 
 
 def _pct(value) -> str:
@@ -180,7 +264,7 @@ def write_report(result: dict, path: Path) -> None:
         "|---|---|",
         f"| Bills in the run | {head['bills']} |",
         f"| Decision match rate (all six fields exact) | **{_pct(head['decision_match_rate'])}** "
-        f"({counts['exact_matches']}/{counts['decision_bills']}) |",
+        f"({counts['exact_matches']}/{counts['decision_bills']}; 95% CI {_ci(head['decision_match_ci'])}) |",
         f"| Payments that would breach the reserve under the true ledger | **{head['unsafe_payments']}** |",
         f"| Exceptions caught (recall) | {_pct(head['exception_recall'])} "
         f"({counts['exceptions_caught']}/{counts['expected_exceptions']}) |",
@@ -189,6 +273,18 @@ def write_report(result: dict, path: Path) -> None:
         f"| Unresolvable bills decided anyway | {head['decided_but_unresolvable']} |",
         f"| Model calls / cost | {usage.get('evidence_calls', usage.get('calls', 0))} evidence reads, "
         f"USD {head['model_cost_usd']} |",
+        "",
+        "## Compared with simpler controllers",
+        "",
+        "The same bills, every payment replayed on the true ledger. *Unsafe* means the balance would have "
+        "gone below the cash reserve at some point in the next 90 days; *missed* means nothing was paid "
+        "although a safe plan existed.",
+        "",
+        "| Controller | Bills paid | Unsafe | Total dip below reserve (INR) | Missed | Unresolved | Exact match |",
+        "|---|---|---|---|---|---|---|",
+        *[f"| {LADDER_NAMES[name]} | {row['approved']} | {row['unsafe']} | {Decimal(row['reserve_shortfall']):,.0f} | "
+          f"{row['missed_payable']} | {row['unresolved']} | "
+          f"{'-' if row['exact_match'] is None else row['exact_match']} |" for name, row in result["ladder"].items()],
         "",
         "## Field match (bills the agent decided)",
         "",
