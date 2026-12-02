@@ -87,7 +87,7 @@ class EvidenceTests(unittest.TestCase):
 
     def test_cached_token_rate_and_unknown_counters(self):
         usage = evidence._usage(response())
-        self.assertEqual(Decimal(usage["estimated_cost_usd"]), Decimal("0.0001192"))
+        self.assertEqual(Decimal(usage["estimated_cost_usd"]), Decimal("0.00003612"))
         self.assertEqual(usage["cached_input_tokens"], 20)
         missing = evidence._usage({})
         self.assertIsNone(missing["input_tokens"])
@@ -95,7 +95,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertIsNone(missing["estimated_cost_usd"])
         self.assertIsNone(missing["actual_incremental_cost_usd"])
         no_cache = evidence._usage(response(prompt_eval_cached_count=None))
-        self.assertEqual(Decimal(no_cache["estimated_cost_usd"]), Decimal("0.000135"))
+        self.assertEqual(Decimal(no_cache["estimated_cost_usd"]), Decimal("0.000042"))
         self.assertIsNone(no_cache["cached_input_tokens"])
 
     def test_invalid_json_has_one_semantic_repair(self):
@@ -137,7 +137,7 @@ class EvidenceTests(unittest.TestCase):
             {"message": {"content": '{"status":"ok"}'}},
             response('{"document_type":"letter","observed_text":"Text"}'),
         ])
-        known_cost = Decimal("0.0001192")
+        known_cost = Decimal("0.00003612")
         self.assertEqual(Decimal(first["cumulative_accounted_or_reserved_usd"]), evidence.RESERVATION_USD + known_cost)
         second, _, _ = self.run_probe([response(), response('{"document_type":"letter","observed_text":"Text"}')])
         self.assertEqual(Decimal(second["cumulative_accounted_or_reserved_usd"]), evidence.RESERVATION_USD + 3 * known_cost)
@@ -145,7 +145,7 @@ class EvidenceTests(unittest.TestCase):
     def test_budget_exhaustion_prevents_paid_call(self):
         self.artifacts.mkdir()
         evidence._append_record(self.artifacts / "development_usage.jsonl", {
-            "event": "reserved", "call_id": "prior-call", "reserved_cost_usd": "9.9",
+            "event": "reserved", "call_id": "prior-call", "reserved_cost_usd": "9.95",
         })
         with patch.dict(os.environ, {"OLLAMA_API_KEY": "unit-test-secret"}), patch.object(evidence, "_select_probe_image", return_value=("synthetic-image", self.image)), patch.object(evidence, "Client") as client:
             with self.assertRaises(evidence.SmokeCheckError) as raised:
@@ -951,22 +951,49 @@ class ClaimEffectTests(unittest.TestCase):
         self.assertEqual(result.explicit_flows, ())
         self.assertEqual(result.issues, ())
 
-    def test_a_permitted_preference_change_is_applied(self):
+    def test_preference_claim_is_ignored(self):
+        # Correspondence can never rewrite the cash policy, however it is phrased.
         result = state(claims=(
             claim(scope="profile", fact_type="preference", operation="amend",
-                  preference_field="pausable_categories",
-                  preference_values=("streaming", "dining")),))
-        self.assertEqual(result.profile.pausable_categories,
-                         frozenset({"streaming", "dining"}))
+                  preference_field="protected_categories",
+                  preference_values=()),))
+        self.assertEqual(result.profile.protected_categories, frozenset({"rent"}))
+        self.assertEqual(codes(result, blocking=False), ["policy_change_ignored"])
 
-    def test_a_preference_change_that_breaks_the_profile_contract_is_refused(self):
+    def test_preference_claim_cannot_add_payment_methods(self):
         result = state(claims=(
             claim(scope="profile", fact_type="preference", operation="amend",
                   preference_field="approved_methods",
-                  preference_values=("installments",)),))
-        self.assertEqual(result.profile.approved_methods,
-                         frozenset({"full_payment"}))
-        self.assertEqual(codes(result, blocking=False), ["preference_rejected"])
+                  preference_values=("full_payment", "installments")),))
+        self.assertEqual(result.profile.approved_methods, frozenset({"full_payment"}))
+        self.assertEqual(codes(result, blocking=False), ["policy_change_ignored"])
+
+
+class EvidencePolicyTests(unittest.TestCase):
+    """When the model is asked to read evidence, and which model it is."""
+
+    def test_needs_evidence_when_correspondence_present(self):
+        context = bundle()
+        self.assertTrue(evidence.needs_evidence(context, evidence.build_state(context)))
+
+    def test_needs_evidence_when_a_document_is_present(self):
+        context = bundle(messages=(), documents=(image_record(),))
+        self.assertTrue(evidence.needs_evidence(context, evidence.build_state(context)))
+
+    def test_no_evidence_needed_for_clean_bundle(self):
+        context = bundle(messages=())
+        self.assertFalse(evidence.needs_evidence(context, evidence.build_state(context)))
+
+    def test_blocked_state_needs_evidence_even_without_correspondence(self):
+        context = bundle([event("open", status="pending", settlement_date="")], messages=())
+        result = evidence.build_state(context)
+        self.assertTrue(any(issue.blocking for issue in result.issues))
+        self.assertTrue(evidence.needs_evidence(context, result))
+
+    def test_model_constant(self):
+        self.assertEqual(evidence.MODEL, "deepseek-v4.1-flash")
+        self.assertEqual((evidence.INPUT_RATE, evidence.CACHED_INPUT_RATE, evidence.OUTPUT_RATE),
+                         (Decimal("0.30"), Decimal("0.006"), Decimal("1.20")))
 
 
 class CurrencyTests(unittest.TestCase):

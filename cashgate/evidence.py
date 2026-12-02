@@ -33,17 +33,17 @@ from .contracts import (
     StateIssue,
 )
 
-MODEL = "kimi-k2.6"
+MODEL = "deepseek-v4.1-flash"
 PROVIDER = "ollama"
 HOST = "https://ollama.com"
 MAX_INPUT_TOKENS = 256 * 1024
 MAX_OUTPUT_TOKENS = 512
 MAX_CLAIM_TOKENS = 4096
 BUDGET_USD = Decimal("10")
-INPUT_RATE = Decimal("0.95")
-CACHED_INPUT_RATE = Decimal("0.16")
-OUTPUT_RATE = Decimal("4.00")
-PRICING_DATE = "2026-09-12"
+INPUT_RATE = Decimal("0.30")
+CACHED_INPUT_RATE = Decimal("0.006")
+OUTPUT_RATE = Decimal("1.20")
+PRICING_DATE = "2026-12-03"  # ollama.com/pricing, standard (not off-peak) rate
 RESERVATION_USD = (
     MAX_INPUT_TOKENS * INPUT_RATE
     + max(MAX_OUTPUT_TOKENS, MAX_CLAIM_TOKENS) * OUTPUT_RATE
@@ -917,26 +917,20 @@ def _projected(claim: EvidenceClaim, profile: EntityProfile, run_date: date,
         description=f"{claim.fact_type} confirmed by evidence")], []
 
 
-def _apply_preferences(profile: EntityProfile, chosen: dict):
-    updates: dict[str, object] = {}
-    refs: list[str] = []
-    for key in sorted(chosen):
-        claim = chosen[key]
-        if key[0] != "profile" or claim.fact_type != "preference" or claim.preference_field is None:
-            continue
-        refs.append(claim.claim_id)
-        if claim.preference_field == "max_installments":
-            updates[claim.preference_field] = claim.preference_values[0] if claim.preference_values else ""
-        else:
-            updates[claim.preference_field] = frozenset(claim.preference_values)
-    if not updates:
-        return profile, []
-    try:
-        return _replace(profile, **updates), []
-    except ValidationError:
-        # Evidence cannot leave the profile in a state its own contract rejects.
-        return profile, [_issue(
-            "preference_rejected", "claimed preference change violates the profile contract", refs, False)]
+def _ignore_policy_changes(chosen: dict) -> list[StateIssue]:
+    """The cash policy is set by the controller, never by correspondence.
+
+    A vendor email or a scanned document that claims payroll is no longer
+    protected, or that a new payment method is approved, is recorded for the
+    audit trail and has no effect.
+    """
+    refs = [claim.claim_id for key, claim in sorted(chosen.items())
+            if key[0] == "profile" or claim.fact_type == "preference"]
+    if not refs:
+        return []
+    return [_issue("policy_change_ignored",
+                   "evidence tried to change the cash policy; policy changes are not accepted from correspondence",
+                   refs, False)]
 
 
 def cycle_key(stream: RecurringStream, moment: date) -> str:
@@ -1000,8 +994,8 @@ def build_state(bundle: BillContext, claims=()) -> FinancialState:
     accepted, issues = _validate_claims(bundle, claims)
     chosen, conflicts = _resolve_conflicts(accepted, events)
     issues += conflicts
-    profile, preference_issues = _apply_preferences(bundle.profile, chosen)
-    issues += preference_issues
+    profile = bundle.profile
+    issues += _ignore_policy_changes(chosen)
 
     resolved = tuple(_resolve_event(row, chosen, home, rates) for row in bundle.events)
     flows, flow_issues = _explicit_flows(resolved, bill, horizon_end)
@@ -1031,6 +1025,14 @@ def build_state(bundle: BillContext, claims=()) -> FinancialState:
         policy_version=POLICY_VERSION,
         input_fingerprint=_fingerprint(bundle, accepted),
     )
+
+
+def needs_evidence(bundle: BillContext, state: FinancialState) -> bool:
+    """Ask the model to read evidence only when there is unstructured evidence to
+    read, or when the structured ledger alone left a material fact unresolved."""
+    if bundle.messages or bundle.documents:
+        return True
+    return any(issue.blocking for issue in state.issues)
 
 
 # ---------------------------------------------------------------------------
