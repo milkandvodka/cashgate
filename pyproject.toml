@@ -1,0 +1,10 @@
+[project]
+name = "cashgate"
+version = "0.1.0"
+description = "AI finance controller for the accounts-payable payment run: pay now, with a plan, later, or hold, without breaching the cash reserve."
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = ["ollama>=0.6,<1", "pydantic>=2.11,<3", "pillow>=11,<13"]
+
+[tool.uv]
+package = false
