@@ -39,10 +39,17 @@ def _money(value: Decimal) -> Decimal:
 
 
 def _money_text(currency: str, amount: Decimal) -> str:
+    """`INR 39,41,967` (lakh/crore grouping) for rupees, `USD 3,941,967` otherwise."""
     exact = _money(amount)
-    if exact == exact.to_integral_value():
-        return f"{currency} {exact:,.0f}"
-    return f"{currency} {exact:,.2f}"
+    text = f"{exact:,.0f}" if exact == exact.to_integral_value() else f"{exact:,.2f}"
+    if currency != "INR":
+        return f"{currency} {text}"
+    sign, digits = ("-", text[1:]) if text.startswith("-") else ("", text)
+    whole, _, paise = digits.replace(",", "").partition(".")
+    head, tail = whole[:-3], whole[-3:]
+    pairs = [head[max(0, end - 2):end] for end in range(len(head), 0, -2)][::-1]
+    grouped = ",".join(pairs + [tail]) if head else tail
+    return f"{currency} {sign}{grouped}" + (f".{paise}" if paise else "")
 
 
 def _date_text(when: date) -> str:

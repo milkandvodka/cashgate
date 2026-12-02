@@ -2,6 +2,7 @@ import csv
 import json
 import os
 import tempfile
+from decimal import Decimal
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
@@ -108,6 +109,16 @@ class PipelineTest(unittest.TestCase):
         categories = {item["category"] for item in audit["cash_state"]["recurring"]}
         self.assertEqual(categories, {"rent", "sales_settlement"})
         self.assertGreaterEqual(audit["chosen_plan"]["lowest_projected_balance"], "100000")
+
+    def test_audit_carries_daily_lows_for_the_chart(self):
+        write_dataset(self.data)
+        run_payment_run(self.data, self.out, self.artifacts, client=None)
+        audit = json.loads((self.out / "audit" / "bill_1.json").read_text(encoding="utf-8"))
+        before, after = audit["baseline"]["daily_low"], audit["chosen_plan"]["daily_low"]
+        self.assertEqual((len(before), len(after)), (91, 91))
+        # Paying 50,000 today lowers every later day by exactly that amount.
+        self.assertEqual(Decimal(before[0]) - Decimal(after[0]), Decimal("50000.00"))
+        self.assertEqual(min(after, key=Decimal), audit["chosen_plan"]["lowest_projected_balance"])
 
     def test_decision_ledger_chain_verifies(self):
         write_dataset(self.data, with_second_bill(base_tables()))

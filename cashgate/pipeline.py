@@ -12,7 +12,7 @@ import csv
 import hashlib
 import json
 import logging
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -93,10 +93,22 @@ def _money(value: Decimal) -> str:
     return str(value.quantize(Decimal("0.01")))
 
 
-def _lowest(result) -> dict:
+def _lowest(result, start: date, end: date) -> dict:
     point = min(result.checkpoints, key=lambda item: (item.balance, item.date))
+    # The lowest balance on each day of the horizon, intraday dips included; a
+    # day with no movement carries the previous day's closing balance.
+    lows: dict[date, Decimal] = {}
+    closing: dict[date, Decimal] = {}
+    for item in result.checkpoints:
+        lows[item.date] = min(lows.get(item.date, item.balance), item.balance)
+        closing[item.date] = item.balance
+    daily, carried = [], result.checkpoints[0].balance
+    for offset in range((end - start).days + 1):
+        moment = start + timedelta(days=offset)
+        daily.append(_money(lows.get(moment, carried)))
+        carried = closing.get(moment, carried)
     return {"lowest_projected_balance": _money(point.balance), "lowest_on": point.date.isoformat(),
-            "never_below_reserve": result.first_breach is None}
+            "never_below_reserve": result.first_breach is None, "daily_low": daily}
 
 
 def _audit(state: FinancialState, decision: Decision | None, row, exception, read_by_model: bool) -> dict:
@@ -142,8 +154,9 @@ def _audit(state: FinancialState, decision: Decision | None, row, exception, rea
         "exception": exception,
     }
     if decision is not None:
-        trail["baseline"] = _lowest(forecast(state))
-        trail["chosen_plan"] = _lowest(forecast(state, decision.schedule, decision.cost_cuts))
+        trail["baseline"] = _lowest(forecast(state), state.as_of, state.horizon_end)
+        trail["chosen_plan"] = _lowest(forecast(state, decision.schedule, decision.cost_cuts),
+                                       state.as_of, state.horizon_end)
     return trail
 
 

@@ -524,3 +524,22 @@ class SerializationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MoneyTextTests(unittest.TestCase):
+    """Rupee amounts read the way an Indian finance team writes them."""
+
+    def test_rupees_use_lakh_and_crore_grouping(self):
+        from cashgate.decision import _money_text
+        self.assertEqual(_money_text("INR", Decimal("3941967")), "INR 39,41,967")
+        self.assertEqual(_money_text("INR", Decimal("123456789.5")), "INR 12,34,56,789.50")
+        self.assertEqual(_money_text("INR", Decimal("999")), "INR 999")
+        self.assertEqual(_money_text("INR", Decimal("-120000")), "INR -1,20,000")
+
+    def test_other_currencies_keep_thousands_grouping(self):
+        from cashgate.decision import _money_text
+        self.assertEqual(_money_text("USD", Decimal("3941967")), "USD 3,941,967")
+
+
+if __name__ == "__main__":
+    unittest.main()

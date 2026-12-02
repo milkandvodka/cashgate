@@ -86,6 +86,14 @@ def main(argv: list[str] | None = None) -> int:
     score.add_argument("--out", type=Path, default=REPO_ROOT / "out")
     score.add_argument("--artifacts", type=Path, default=REPO_ROOT / "artifacts")
 
+    page = commands.add_parser("console", help="Build the single-file HTML console for a run")
+    page.add_argument("--data", type=Path, default=REPO_ROOT / "data")
+    page.add_argument("--out", type=Path, default=REPO_ROOT / "out")
+    page.add_argument("--target", type=Path, default=None, help="Default: <out>/console.html")
+    page.add_argument("--label", default="payment run")
+    page.add_argument("--repo-url", default="")
+    page.add_argument("--link", action="append", default=[], metavar="LABEL=HREF")
+
     check = commands.add_parser("verify", help="Recheck a run's hash chain, rows and audit files")
     check.add_argument("--out", type=Path, default=REPO_ROOT / "out")
 
@@ -112,7 +120,15 @@ def main(argv: list[str] | None = None) -> int:
             from .evaluation import evaluate, write_report
             result = evaluate(args.data, args.truth, args.out, args.artifacts / "usage.jsonl")
             write_report(result, args.out / "report.md")
+            (args.out / "report.json").write_text(json.dumps(result, indent=1, default=str) + "\n",
+                                                  encoding="utf-8")
             result = {"report": str(args.out / "report.md"), "headline": result["headline"]}
+        elif args.command == "console":
+            from .console import build_console
+            links = tuple(tuple(item.split("=", 1)) for item in args.link)
+            target = build_console(args.data, args.out, args.target or args.out / "console.html",
+                                   repo_url=args.repo_url, label=args.label, links=links)
+            result = {"console": str(target)}
         elif args.command == "verify":
             from .pipeline import verify_run
             result = verify_run(args.out)

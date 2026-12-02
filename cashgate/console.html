@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cashgate - payment run</title>
+<style>
+:root {
+  color-scheme: light;
+  --plane: #f4f6f5;
+  --surface: #ffffff;
+  --ink: #18201e;
+  --ink-2: #5b6562;
+  --hair: #e3e7e5;
+  --axis: #c2c8c5;
+  --series-1: #257de0;
+  --context: #8f9893;
+  --good: #0a7d1d;
+  --warn: #9a6400;
+  --serious: #b4501f;
+  --critical: #dc3c3d;
+  --good-bg: #e7f4e9;
+  --warn-bg: #fbf1dc;
+  --serious-bg: #fbeae1;
+  --critical-bg: #fbe7e7;
+  --plan-bg: #e7f0fb;
+  --focus: #257de0;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --plane: #0f1312;
+    --surface: #191d1c;
+    --ink: #eef1f0;
+    --ink-2: #9ea7a3;
+    --hair: #2c3230;
+    --axis: #48504d;
+    --series-1: #338ced;
+    --context: #7c8681;
+    --good: #53c556;
+    --warn: #f2b23a;
+    --serious: #f18a59;
+    --critical: #eb6263;
+    --good-bg: #18301c;
+    --warn-bg: #352a12;
+    --serious-bg: #3a2216;
+    --critical-bg: #3b1a1a;
+    --plan-bg: #15273d;
+  }
+}
+* { box-sizing: border-box; }
+html { background: var(--plane); }
+body { margin: 0; font: 15px/1.5 var(--sans); color: var(--ink); background: var(--plane); }
+a { color: var(--series-1); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+header.top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 22px 0 10px; }
+.mark { font-weight: 700; font-size: 20px; letter-spacing: -0.02em; }
+.mark span { color: var(--ink-2); font-weight: 400; font-size: 15px; margin-left: 10px; letter-spacing: 0; }
+.top nav { display: flex; gap: 18px; font-size: 14px; }
+.hero { padding: 26px 0 30px; border-bottom: 1px solid var(--hair); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+.hero h1 { font-size: clamp(28px, 3.4vw, 42px); line-height: 1.12; letter-spacing: -0.025em; margin: 0 0 16px; font-weight: 700; max-width: 18ch; }
+.hero p { margin: 0; color: var(--ink-2); max-width: 60ch; font-size: 16px; }
+.hero p strong { color: var(--ink); font-weight: 600; }
+.ladder h2 { font-size: 15px; font-weight: 600; margin: 4px 0 4px; }
+.ladder .sub { color: var(--ink-2); font-size: 13px; margin: 0 0 14px; }
+.bar-row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; align-items: center; padding: 7px 0; }
+.bar-row .name { font-size: 13.5px; line-height: 1.3; }
+.bar-row.us .name { font-weight: 700; }
+.bar-track { position: relative; height: 22px; }
+.bar { position: absolute; left: 0; top: 4px; height: 14px; background: var(--ink-2); border-radius: 0 4px 4px 0; }
+.bar-row.us .bar { background: var(--good); width: 3px !important; border-radius: 2px; }
+.bar-val { position: absolute; top: 1px; font-size: 13px; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+main { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 28px; padding: 24px 0 60px; align-items: start; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.filters button { font: inherit; font-size: 13px; border: 1px solid var(--hair); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.register { background: var(--surface); border: 1px solid var(--hair); border-radius: 10px; max-height: 78vh; overflow-y: auto; }
+.register button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--hair); padding: 11px 14px; cursor: pointer; }
+.register button:hover { background: var(--plane); }
+.register button[aria-current="true"] { background: var(--plan-bg); }
+.register .who { min-width: 0; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.register .amt { font-variant-numeric: tabular-nums; font-size: 14px; text-align: right; }
+.register .meta { color: var(--ink-2); font-size: 12.5px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+.chip.pay_now { color: var(--good); background: var(--good-bg); }
+.chip.pay_with_plan { color: var(--series-1); background: var(--plan-bg); }
+.chip.pay_later { color: var(--warn); background: var(--warn-bg); }
+.chip.hold { color: var(--critical); background: var(--critical-bg); }
+.chip.exception { color: var(--serious); background: var(--serious-bg); }
+.detail { background: var(--surface); border: 1px solid var(--hair); border-radius: 10px; padding: 26px 28px 30px; min-width: 0; }
+.detail h2 { font-size: 21px; line-height: 1.3; margin: 0 0 6px; letter-spacing: -0.01em; }
+.detail .billtext { color: var(--ink-2); margin: 0 0 18px; max-width: 70ch; }
+.verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+.verdict .chip { font-size: 14px; padding: 3px 10px; }
+.rationale { font-size: 16px; margin: 0 0 20px; max-width: 70ch; }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); margin-bottom: 22px; }
+.facts div { padding: 10px 12px 10px 0; }
+.facts dt { color: var(--ink-2); font-size: 12.5px; }
+.facts dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.detail h3 { font-size: 14.5px; margin: 24px 0 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.legend i { display: inline-block; width: 18px; height: 0; vertical-align: middle; margin-right: 6px; border-top: 2px solid var(--series-1); }
+.legend i.before { border-top: 2px dashed var(--context); }
+.legend i.reserve { border-top: 1.5px solid var(--critical); }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--ink-2); font: 11.5px var(--sans); font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--hair); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 4px 14px rgba(0,0,0,.08); white-space: nowrap; display: none; }
+.tip b { display: block; margin-bottom: 2px; }
+.tip span { font-variant-numeric: tabular-nums; }
+.schedule, .cuts { margin: 0; padding: 0; list-style: none; }
+.schedule li, .cuts li { padding: 6px 0; border-bottom: 1px solid var(--hair); display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.read { display: grid; gap: 10px; }
+.read article { border: 1px solid var(--hair); border-radius: 8px; padding: 10px 12px; }
+.read .from { color: var(--ink-2); font-size: 12.5px; margin-bottom: 4px; }
+.read img { max-width: 100%; border: 1px solid var(--hair); border-radius: 4px; display: block; }
+.claim { border-left: 3px solid var(--series-1); padding: 4px 0 4px 12px; margin: 8px 0; }
+.claim q { color: var(--ink-2); font-size: 13.5px; display: block; margin-top: 2px; }
+.note { border-left: 3px solid var(--serious); padding: 4px 0 4px 12px; margin: 8px 0; font-size: 14px; }
+.exception-box { background: var(--serious-bg); border-radius: 8px; padding: 12px 14px; margin-bottom: 18px; }
+details { margin-top: 10px; font-size: 13px; color: var(--ink-2); }
+details table { border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
+details td, details th { padding: 2px 14px 2px 0; text-align: right; }
+.empty { color: var(--ink-2); font-size: 14px; }
+footer { color: var(--ink-2); font-size: 13px; padding: 0 0 40px; }
+footer code { background: var(--surface); border: 1px solid var(--hair); border-radius: 4px; padding: 1px 5px; }
+@media (max-width: 920px) {
+  .hero, main { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .register { max-height: 42vh; }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bar-row { grid-template-columns: 120px minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar { transition: width .5s ease-out; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="mark">cashgate<span id="run-label">payment run</span></div>
+    <nav id="links"></nav>
+  </header>
+  <section class="hero" id="hero"></section>
+  <main>
+    <section aria-label="Bills in this run">
+      <div class="filters" id="filters" role="group" aria-label="Show bills by outcome"></div>
+      <div class="register" id="register"></div>
+    </section>
+    <section class="detail" id="detail" aria-live="polite"></section>
+  </main>
+  <footer>
+    Every decision on this page is written to a hash-chained ledger. To recheck the chain, every row and every
+    audit file, run <code>python -m cashgate verify</code>.
+  </footer>
+</div>
+<script type="application/json" id="run-data">__RUN_DATA__</script>
+<script>
+"use strict";
+const RUN = JSON.parse(document.getElementById("run-data").textContent);
+const OUTCOMES = {
+  pay_now: ["Pay now", "✓"], pay_with_plan: ["Pay with a plan", "◐"],
+  pay_later: ["Pay later", "◷"], hold: ["Hold", "‖"], exception: ["Needs a person", "!"],
+};
+const METHODS = {
+  full_payment: "in full", partial_payment: "part now, the rest later", installments: "in the vendor's instalments",
+  deferred: "in full on a later date", no_payment: "no payment",
+};
+const LADDER = {
+  pay_on_due_date: "Pay every bill in full on its due date",
+  balance_check: "Pay today if today's balance covers it",
+  ledger_only: "cashgate's rules on the bank ledger alone",
+  cashgate: "cashgate",
+};
+const NOTES = {
+  policy_change_ignored: "Evidence tried to change the cash policy. It was ignored.",
+  claim_rejected: "The model proposed a fact that did not check out against this bill's records. It was not used.",
+  unresolved_settlement_date: "A pending debit has no value date, so the cash forecast cannot be trusted.",
+  unresolved_amount: "A pending debit has no amount that could be read.",
+  irregular_stream: "A recurring cost follows no regular pattern, so it cannot be projected.",
+};
+const esc = (text) => String(text ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const num = (x) => Number(x);
+const inr = (x) => {
+  const value = num(x);
+  return "₹" + value.toLocaleString("en-IN", {minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2});
+};
+const short = (x) => {
+  const v = num(x), a = Math.abs(v), sign = v < 0 ? "-" : "";
+  if (a >= 1e7) return sign + "₹" + (a / 1e7).toFixed(a >= 1e8 ? 0 : 1) + " Cr";
+  if (a >= 1e5) return sign + "₹" + (a / 1e5).toFixed(a >= 1e6 ? 0 : 1) + " L";
+  return sign + "₹" + Math.round(a / 1e3) + "k";
+};
+const day = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-IN", {day: "numeric", month: "short", year: "numeric", timeZone: "UTC"});
+const addDays = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const chip = (outcome) => `<span class="chip ${outcome}"><span aria-hidden="true">${OUTCOMES[outcome][1]}</span>${OUTCOMES[outcome][0]}</span>`;
+
+function renderHeader() {
+  document.getElementById("run-label").textContent = RUN.label || "payment run";
+  const links = (RUN.links || []).map((link) => `<a href="${esc(link.href)}">${esc(link.label)}</a>`);
+  if (RUN.repo_url) links.push(`<a href="${esc(RUN.repo_url)}">Source code</a>`);
+  document.getElementById("links").innerHTML = links.join("");
+}
+
+function renderHero() {
+  const bills = RUN.bills, report = RUN.report;
+  const decided = bills.filter((b) => b.outcome !== "exception").length;
+  const people = bills.length - decided;
+  let lead = `${bills.length} vendor bills, decided in one run.`, body = `${decided} were decided and ${people} sent to a person.`;
+  if (report) {
+    const h = report.headline, c = report.counts;
+    lead = h.unsafe_payments === 0
+      ? `${h.bills} vendor bills, and not one payment that dips below the cash reserve.`
+      : `${h.bills} vendor bills; ${h.unsafe_payments} payments would dip below the cash reserve.`;
+    body = `<strong>${c.exact_matches} of ${c.decision_bills}</strong> decisions match the answer key exactly, `
+      + `<strong>${c.exceptions_caught} of ${c.expected_exceptions}</strong> bills that cannot be decided safely were sent to a person `
+      + `with ${c.agent_exceptions - c.exceptions_caught} false alarms, and reading every email and scanned invoice cost `
+      + `<strong>USD ${num(h.model_cost_usd).toFixed(2)}</strong> of model time.`;
+  }
+  let ladder = "";
+  if (report && report.ladder) {
+    const rows = Object.entries(report.ladder);
+    const most = Math.max(1, ...rows.map(([, r]) => r.unsafe));
+    ladder = `<div class="ladder"><h2>Payments that would break the cash reserve</h2>
+      <p class="sub">The same ${report.counts.decision_bills} bills under four approaches, each payment replayed on the true ledger.</p>
+      ${rows.map(([name, r]) => `<div class="bar-row ${name === "cashgate" ? "us" : ""}">
+        <div class="name">${esc(LADDER[name] || name)}</div>
+        <div class="bar-track"><div class="bar" style="width:${(r.unsafe / most) * 55}%"></div>
+          <div class="bar-val" style="left:calc(${(r.unsafe / most) * 55}% + 8px)">${r.unsafe} unsafe of ${r.approved} paid${r.unresolved ? `, ${r.unresolved} undecided` : ""}</div></div>
+      </div>`).join("")}</div>`;
+  }
+  document.getElementById("hero").innerHTML = `<div><h1>${esc(lead)}</h1><p>${body}</p></div>${ladder}`;
+}
+
+let filter = "all", current = null;
+function renderFilters() {
+  const counts = {all: RUN.bills.length};
+  RUN.bills.forEach((b) => { counts[b.outcome] = (counts[b.outcome] || 0) + 1; });
+  const names = [["all", "All"], ...Object.entries(OUTCOMES).map(([k, v]) => [k, v[0]])];
+  document.getElementById("filters").innerHTML = names.filter(([k]) => counts[k])
+    .map(([k, label]) => `<button type="button" data-filter="${k}" aria-pressed="${k === filter}">${label} ${counts[k]}</button>`).join("");
+}
+
+function renderRegister() {
+  const shown = RUN.bills.filter((b) => filter === "all" || b.outcome === filter);
+  document.getElementById("register").innerHTML = shown.map((b) => `
+    <button type="button" data-bill="${b.id}" aria-current="${current === b.id}">
+      <span class="who">${esc(b.vendor || b.id)}</span><span class="amt">${inr(b.amount)}</span>
+      <span class="meta">${b.id} · due ${day(b.due_date)}</span><span>${chip(b.outcome)}</span>
+    </button>`).join("") || `<p class="empty" style="padding:14px">No bills with this outcome.</p>`;
+}
+
+function chart(bill) {
+  if (!bill.plan) return "";
+  const W = 680, H = 250, L = 64, R = 108, T = 14, B = 30;
+  const before = bill.baseline.map(num), after = bill.plan.map(num), reserve = num(bill.reserve);
+  const all = [...before, ...after, reserve];
+  let lo = Math.min(...all), hi = Math.max(...all);
+  const pad = (hi - lo) * 0.08 || hi * 0.1 || 1;
+  lo -= pad; hi += pad;
+  const x = (i) => L + (i / (after.length - 1)) * (W - L - R);
+  const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const path = (series) => series.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const ticks = [0, 1, 2, 3].map((k) => lo + ((hi - lo) * k) / 3);
+  const grid = ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--hair)"/>
+    <text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${short(t)}</text>`).join("");
+  const xt = [0, 30, 60, 90].map((d) => `<text x="${x(d)}" y="${H - 8}" text-anchor="${d === 0 ? "start" : d === 90 ? "end" : "middle"}">${d === 0 ? "Today" : "+" + d + " days"}</text>`).join("");
+  const marks = bill.schedule.map(([date]) => {
+    const i = Math.round((Date.parse(date) - Date.parse(bill.run_date)) / 864e5);
+    return i >= 0 && i < after.length ? `<circle cx="${x(i)}" cy="${y(after[i])}" r="4.5" fill="var(--series-1)" stroke="var(--surface)" stroke-width="2"/>` : "";
+  }).join("");
+  const summary = `Lowest projected balance with this plan: ${inr(Math.min(...after))}; cash reserve ${inr(reserve)}.`;
+  const rows = after.map((v, i) => i % 7 === 0 || i === after.length - 1
+    ? `<tr><td>${day(addDays(bill.run_date, i))}</td><td>${inr(before[i])}</td><td>${inr(v)}</td></tr>` : "").join("");
+  return `<div class="legend"><span><i></i>With this plan</span><span><i class="before"></i>Before paying this bill</span><span><i class="reserve"></i>Cash reserve</span></div>
+    <div class="chart" id="chart">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(summary)}">
+        ${grid}${xt}
+        <line x1="${L}" x2="${W - R}" y1="${y(reserve)}" y2="${y(reserve)}" stroke="var(--critical)" stroke-width="1.5"/>
+        <text x="${W - R + 8}" y="${y(reserve) + 4}" style="fill:var(--critical)">Reserve ${short(reserve)}</text>
+        <path d="${path(before)}" fill="none" stroke="var(--context)" stroke-width="2" stroke-dasharray="5 4"/>
+        <path d="${path(after)}" fill="none" stroke="var(--series-1)" stroke-width="2"/>
+        ${marks}
+        <line id="cross" y1="${T}" y2="${H - B}" stroke="var(--axis)" visibility="hidden"/>
+        <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="hit"/>
+      </svg>
+      <div class="tip" id="tip"></div>
+    </div>
+    <p class="empty" style="margin-top:6px">${esc(summary)}</p>
+    <details><summary>Daily lows as a table</summary><table><tr><th>Day</th><th>Before</th><th>With plan</th></tr>${rows}</table></details>`;
+}
+
+function wireChart(bill) {
+  const hit = document.getElementById("hit");
+  if (!hit) return;
+  const svg = hit.ownerSVGElement, tip = document.getElementById("tip"), cross = document.getElementById("cross");
+  const box = document.getElementById("chart");
+  const L = 64, R = 108, W = 680, n = bill.plan.length;
+  const move = (event) => {
+    const rect = svg.getBoundingClientRect(), scale = W / rect.width;
+    const px = (event.clientX - rect.left) * scale;
+    const i = Math.max(0, Math.min(n - 1, Math.round(((px - L) / (W - L - R)) * (n - 1))));
+    const xi = L + (i / (n - 1)) * (W - L - R);
+    cross.setAttribute("x1", xi); cross.setAttribute("x2", xi); cross.setAttribute("visibility", "visible");
+    tip.innerHTML = `<b>${day(addDays(bill.run_date, i))}</b>With plan <span>${inr(bill.plan[i])}</span><br>Before <span>${inr(bill.baseline[i])}</span><br>Reserve <span>${inr(bill.reserve)}</span>`;
+    tip.style.display = "block";
+    const left = xi / scale;
+    tip.style.left = Math.min(left + 12, box.clientWidth - tip.offsetWidth) + "px";
+    tip.style.top = "8px";
+  };
+  hit.addEventListener("pointermove", move);
+  hit.addEventListener("pointerleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
+}
+
+function renderDetail(id) {
+  const b = RUN.bills.find((bill) => bill.id === id);
+  current = id;
+  const verdict = b.outcome === "exception"
+    ? `<div class="exception-box"><strong>Sent to a person: ${esc(b.exception.reason_code.replaceAll("_", " ").replaceAll("|", ", "))}.</strong><br>${esc(b.exception.detail)}</div>`
+    : `<p class="rationale">${esc(b.rationale)}</p>`;
+  const facts = [
+    ["Amount due", inr(b.amount)], ["Due", day(b.due_date)],
+    ["Safe to pay today", b.safe_today ? inr(b.safe_today) : "-"],
+    ["Earliest safe full payment", b.earliest ? day(b.earliest) : "None in 90 days"],
+  ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  const schedule = b.schedule.length ? `<h3>Payments</h3><ul class="schedule">${b.schedule.map(([d, a]) => `<li><span>${day(d)}</span><span>${inr(a)}</span></li>`).join("")}</ul>` : "";
+  const cuts = b.cuts.length ? `<h3>Cost cuts this plan needs</h3><ul class="cuts">${b.cuts.map((c) => {
+    const [action, txn, amount] = c.split(":");
+    const stream = b.recurring.find((s) => s.latest_txn === txn);
+    const what = stream ? stream.category.replaceAll("_", " ") : txn;
+    return `<li><span>${action === "pause" ? "Pause" : "Reduce"} ${esc(what)}</span><span>${action === "pause" ? "until the bill is paid" : "to " + inr(amount)}</span></li>`;
+  }).join("")}</ul>` : "";
+  const messages = b.messages.map((m) => `<article><div class="from">${esc(m.channel.replaceAll("_", " "))}, ${day(m.sent_at.slice(0, 10))}</div>${esc(m.body)}</article>`).join("");
+  const docs = b.documents.map((d) => `<article><div class="from">Scanned document ${esc(d)}</div><img src="${RUN.documents[d]}" alt="Scanned invoice ${esc(d)}" loading="lazy"></article>`).join("");
+  const claims = b.claims.map((c) => `<div class="claim"><strong>${esc(c.fact.replaceAll("_", " "))} (${esc(c.operation)})</strong>
+    ${c.targets.length ? "for " + esc(c.targets.join(", ")) : ""}${c.amount ? ": " + inr(c.amount) : ""}${c.settlement_date ? ", value date " + day(c.settlement_date) : ""}${c.effective_from ? ", from " + day(c.effective_from) : ""}
+    <q>${esc(c.excerpt)}</q></div>`).join("");
+  const notes = b.notes.filter((n) => !n.blocking || b.outcome !== "exception").map((n) => `<div class="note">${esc(NOTES[n.code] || n.message)}</div>`).join("");
+  const reading = b.messages.length || b.documents.length
+    ? `<h3>What it read</h3><div class="read">${messages}${docs}</div>
+       <h3>Facts the model extracted</h3>${claims || `<p class="empty">None: nothing in these changes a ledger fact.</p>`}${notes}`
+    : `<h3>What it read</h3><p class="empty">Only the bank ledger: no emails or scanned documents for this business.</p>${notes}`;
+  document.getElementById("detail").innerHTML = `
+    <h2>${esc(b.vendor || b.id)}</h2>
+    <p class="billtext">${esc(b.text)} <span style="white-space:nowrap">${b.id}, ${b.entity}</span></p>
+    <div class="verdict">${chip(b.outcome)}${b.method ? `<span>${esc(METHODS[b.method])}</span>` : ""}</div>
+    ${verdict}
+    <dl class="facts">${facts}</dl>
+    ${b.plan ? `<h3>Cash over the next 90 days</h3>${chart(b)}` : ""}
+    ${schedule}${cuts}${reading}`;
+  wireChart(b);
+  renderRegister();
+}
+
+document.getElementById("filters").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-filter]");
+  if (!button) return;
+  filter = button.dataset.filter;
+  renderFilters();
+  renderRegister();
+});
+document.getElementById("register").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-bill]");
+  if (button) renderDetail(button.dataset.bill);
+});
+renderHeader();
+renderHero();
+renderFilters();
+const first = new URLSearchParams(location.search).get("bill")
+  || (RUN.bills.find((b) => b.outcome === "pay_with_plan" && b.claims.length) || RUN.bills[0]).id;
+renderDetail(first);
+</script>
+</body>
+</html>

@@ -34,7 +34,7 @@ from .contracts import (
     RecurringStream,
 )
 from .data import CSV_HEADERS, DOCUMENT_DIR
-from .decision import choose_decision, output_row
+from .decision import _money_text, choose_decision, output_row
 from .evidence import HORIZON_DAYS
 from .forecast import baseline_capacity
 
@@ -86,7 +86,7 @@ def _money(value: Decimal) -> str:
 
 
 def _inr(value: Decimal) -> str:
-    return f"INR {Decimal(value).quantize(CENT):,.2f}"
+    return _money_text("INR", Decimal(value))
 
 
 def _month_days(day: int, start: date, end: date) -> list[date]:
