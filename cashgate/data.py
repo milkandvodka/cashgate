@@ -1,4 +1,4 @@
-"""Load and inspect participant inputs without inferring financial answers."""
+"""Load and validate a payment-run dataset without inferring any decision."""
 
 from __future__ import annotations
 
@@ -6,45 +6,40 @@ import csv
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import InvalidOperation
 from pathlib import Path
 from typing import Callable, TypeVar
 
 from pydantic import ValidationError
 
 from .contracts import (
-    BILL_COLUMNS,
-    ExchangeRate,
-    LedgerTxn,
-    EntityProfile,
-    Document,
-    Message,
-    OutputTemplateRow,
-    Payment,
-    PaymentTerm,
-    Record,
     Bill,
     BillContext,
-    SampleRow,
+    Document,
+    EntityProfile,
+    ExchangeRate,
+    LedgerTxn,
+    Message,
+    PaymentTerm,
+    Record,
 )
 
 
 class DataValidationError(ValueError):
-    """A participant input violates its schema or relationship contract."""
+    """An input file violates its schema or relationship contract."""
 
 
 CSV_MODELS: dict[str, type[Record]] = {
     "bills.csv": Bill,
-    "sample_requests.csv": SampleRow,
-    "financial_profiles.csv": EntityProfile,
-    "financial_events.csv": LedgerTxn,
-    "request_payment_options.csv": PaymentTerm,
-    "exchange_rates.csv": ExchangeRate,
-    "messages.csv": Message,
+    "entities.csv": EntityProfile,
+    "bank_ledger.csv": LedgerTxn,
+    "payment_terms.csv": PaymentTerm,
+    "fx_rates.csv": ExchangeRate,
+    "correspondence.csv": Message,
     "documents.csv": Document,
-    "output.csv": OutputTemplateRow,
 }
 CSV_HEADERS = {name: tuple(model.model_fields) for name, model in CSV_MODELS.items()}
+DOCUMENT_DIR = "documents"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 T = TypeVar("T", bound=Record)
 
@@ -62,45 +57,41 @@ def _groups(records: tuple[T, ...], attribute: str) -> dict[str, tuple[T, ...]]:
 class Dataset:
     directory: Path
     bills: tuple[Bill, ...]
-    sample_requests: tuple[Bill, ...]
     profiles: dict[str, EntityProfile]
     events: dict[str, LedgerTxn]
-    options: dict[str, PaymentTerm]
+    terms: dict[str, PaymentTerm]
     messages: dict[str, Message]
     documents: dict[str, Document]
     rates: dict[tuple[date, str, str], ExchangeRate]
     events_by_entity: dict[str, tuple[LedgerTxn, ...]]
-    terms_by_request: dict[str, tuple[PaymentTerm, ...]]
+    terms_by_bill: dict[str, tuple[PaymentTerm, ...]]
     messages_by_entity: dict[str, tuple[Message, ...]]
-    messages_by_request: dict[str, tuple[Message, ...]]
-    messages_by_event: dict[str, tuple[Message, ...]]
     documents_by_entity: dict[str, tuple[Document, ...]]
-    documents_by_request: dict[str, tuple[Document, ...]]
     documents_by_event: dict[str, tuple[Document, ...]]
     document_paths: dict[str, Path]
-    template_request_ids: tuple[str, ...]
 
-    def context(self, bill_id: str, include_samples: bool = False) -> BillContext:
-        """Return an isolated bill bundle. Sample answers never enter Dataset."""
-        choices = self.bills + self.sample_requests if include_samples else self.bills
-        bill = next((row for row in choices if row.bill_id == bill_id), None)
+    def context(self, bill_id: str) -> BillContext:
+        """One bill's isolated evidence bundle: its entity's records only."""
+        bill = next((row for row in self.bills if row.bill_id == bill_id), None)
         if bill is None:
-            raise DataValidationError("bills.csv: bill_id is unavailable in the selected input set")
+            raise DataValidationError(f"bills.csv: {bill_id} is not in this dataset")
         profile = self.profiles[bill.entity_id]
+        # Correspondence written after the run date cannot inform the run.
         messages = tuple(
             row for row in self.messages_by_entity.get(bill.entity_id, ())
-            if row.bill_id in {None, bill_id} and row.sent_at.date() <= bill.run_date
-        )
-        documents = tuple(row for row in self.documents_by_entity.get(bill.entity_id, ()) if row.bill_id in {None, bill_id})
+            if row.bill_id in {None, bill_id} and row.sent_at.date() <= bill.run_date)
+        documents = tuple(row for row in self.documents_by_entity.get(bill.entity_id, ())
+                          if row.bill_id in {None, bill_id})
         return BillContext(
             bill=bill,
             profile=profile,
             events=self.events_by_entity.get(bill.entity_id, ()),
-            payment_terms=self.terms_by_request.get(bill_id, ()),
+            payment_terms=self.terms_by_bill.get(bill_id, ()),
             messages=messages,
             documents=documents,
             document_paths=tuple(self.document_paths[row.document_id] for row in documents),
-            exchange_rates=tuple(row for row in self.rates.values() if row.to_currency == profile.home_currency),
+            exchange_rates=tuple(row for row in self.rates.values()
+                                 if row.to_currency == profile.home_currency),
         )
 
 
@@ -133,39 +124,8 @@ def _read_table(directory: Path, filename: str, model: type[T], origins: dict[in
     return tuple(rows)
 
 
-def _sample_shape(row: SampleRow) -> None:
-    """Check label syntax only; financial sample comparison belongs to evaluation."""
-    if row.safe_to_pay_today > row.amount_due:
-        raise ValueError("sample safe_to_pay_today exceeds amount_due")
-    if row.schedule != "none":
-        payments = []
-        for part in row.schedule.split("|"):
-            payment_date, amount = part.split(":")
-            payments.append(Payment(date=payment_date, amount=amount))
-        if [payment.date for payment in payments] != sorted(payment.date for payment in payments):
-            raise ValueError("sample schedule is not chronological")
-    if row.cost_cuts != "none":
-        changes = row.cost_cuts.split("|")
-        if len(changes) > 3:
-            raise ValueError("sample cost_cuts has more than three actions")
-        seen = set()
-        for change in changes:
-            parts = change.split(":")
-            if len(parts) == 2 and parts[0] == "pause":
-                pass
-            elif len(parts) == 3 and parts[0] == "reduce_to":
-                amount = Decimal(parts[2])
-                if not amount.is_finite() or amount < 0:
-                    raise ValueError("sample reduction amount is invalid")
-            else:
-                raise ValueError("sample spending action has invalid syntax")
-            if not parts[1].strip() or parts[1] in seen:
-                raise ValueError("sample spending action target is empty or repeated")
-            seen.add(parts[1])
-
-
 def load_dataset(dataset_dir: Path) -> Dataset:
-    """Read the nine documented CSVs and local documents; reject malformed inputs."""
+    """Read the seven CSVs and the scanned documents; reject malformed inputs."""
     directory = Path(dataset_dir).resolve()
     origins: dict[int, tuple[str, int]] = {}
     tables = {name: _read_table(directory, name, model, origins) for name, model in CSV_MODELS.items()}
@@ -184,35 +144,21 @@ def load_dataset(dataset_dir: Path) -> Dataset:
         return result
 
     bills = tables["bills.csv"]
-    samples = []
-    for sample in tables["sample_requests.csv"]:
-        try:
-            _sample_shape(sample)
-        except (ValueError, InvalidOperation):
-            fail(sample, "output fields", "contain invalid sample-label syntax")
-        # Construct the input-only type; never retain a SampleRow in the dataset.
-        bill = Bill.model_validate({name: getattr(sample, name) for name in BILL_COLUMNS})
-        origins[id(bill)] = origins[id(sample)]
-        samples.append(bill)
-    sample_requests = tuple(samples)
-    all_requests = index(bills + sample_requests, lambda row: row.bill_id, "bill_id")
-    profiles = index(tables["financial_profiles.csv"], lambda row: row.entity_id, "entity_id")
-    events = index(tables["financial_events.csv"], lambda row: row.txn_id, "txn_id")
-    options = index(tables["request_payment_options.csv"], lambda row: row.term_id, "term_id")
-    messages = index(tables["messages.csv"], lambda row: row.message_id, "message_id")
+    by_bill = index(bills, lambda row: row.bill_id, "bill_id")
+    profiles = index(tables["entities.csv"], lambda row: row.entity_id, "entity_id")
+    events = index(tables["bank_ledger.csv"], lambda row: row.txn_id, "txn_id")
+    terms = index(tables["payment_terms.csv"], lambda row: row.term_id, "term_id")
+    messages = index(tables["correspondence.csv"], lambda row: row.message_id, "message_id")
     documents = index(tables["documents.csv"], lambda row: row.document_id, "document_id")
-    rates = index(tables["exchange_rates.csv"], lambda row: (row.rate_date, row.from_currency, row.to_currency), "dated currency pair")
-    template = index(tables["output.csv"], lambda row: row.bill_id, "bill_id")
-    if set(template) != {row.bill_id for row in bills}:
-        raise DataValidationError("output.csv: bill_id coverage must exactly match bills.csv")
+    rates = index(tables["fx_rates.csv"], lambda row: (row.rate_date, row.from_currency, row.to_currency), "dated currency pair")
 
-    for record in (*all_requests.values(), *events.values(), *messages.values(), *documents.values()):
+    for record in (*by_bill.values(), *events.values(), *messages.values(), *documents.values()):
         if record.entity_id not in profiles:
-            fail(record, "entity_id", "does not resolve to a financial profile")
+            fail(record, "entity_id", "does not resolve to an entity")
 
     for record in (*messages.values(), *documents.values()):
         if record.bill_id is not None:
-            bill = all_requests.get(record.bill_id)
+            bill = by_bill.get(record.bill_id)
             if bill is None or bill.entity_id != record.entity_id:
                 fail(record, "bill_id", "does not resolve to the same entity")
         if record.related_txn_id is not None:
@@ -246,88 +192,81 @@ def load_dataset(dataset_dir: Path) -> Dataset:
             current = events[current.linked_txn_id]
         checked.update(path)
 
-    terms_by_request = _groups(tuple(options.values()), "bill_id")
-    for option in options.values():
-        bill = all_requests.get(option.bill_id)
+    terms_by_bill = _groups(tuple(terms.values()), "bill_id")
+    for term in terms.values():
+        bill = by_bill.get(term.bill_id)
         if bill is None:
-            fail(option, "bill_id", "does not resolve to a supplied bill")
-        if option.first_due_date < bill.run_date:
-            fail(option, "first_due_date", "precedes run_date")
-        if option.total_payable != bill.amount_due + option.financing_fee:
-            fail(option, "total_payable", "differs from amount_due plus financing_fee")
-        # Offered terms may exceed preferences, deadline, or horizon. The later
-        # decision engine must reject those candidates, not reject the input file.
-    for bill in all_requests.values():
-        if not 2 <= len(terms_by_request.get(bill.bill_id, ())) <= 4:
-            fail(bill, "payment options", "must contain two to four supplied offers")
+            fail(term, "bill_id", "does not resolve to a bill")
+        if term.first_due_date < bill.run_date:
+            fail(term, "first_due_date", "precedes run_date")
+        if term.total_payable != bill.amount_due + term.financing_fee:
+            fail(term, "total_payable", "differs from amount_due plus financing_fee")
+        # Terms may exceed the approved methods, due date or horizon. The
+        # decision engine rejects those candidates; the file itself is valid.
+    for bill in bills:
+        if not 1 <= len(terms_by_bill.get(bill.bill_id, ())) <= 4:
+            fail(bill, "payment terms", "must contain one to four vendor terms")
 
     document_paths = {}
-    media_directory = (directory / "media" / "documents").resolve()
-    if documents and not media_directory.is_relative_to(directory):
-        raise DataValidationError("documents.csv: media directory escapes the dataset directory")
-    for image in documents.values():
-        document_id = image.document_id
+    document_dir = (directory / DOCUMENT_DIR).resolve()
+    if documents and not document_dir.is_relative_to(directory):
+        raise DataValidationError("documents.csv: document directory escapes the dataset directory")
+    for document in documents.values():
+        document_id = document.document_id
         if document_id in {".", ".."} or any(char in document_id for char in '/\\:*?"<>|\r\n\x00') or document_id.endswith((".", " ")):
-            fail(image, "document_id", "is not a safe local filename")
+            fail(document, "document_id", "is not a safe local filename")
         try:
-            path = (media_directory / f"{document_id}.png").resolve()
-            if not path.is_relative_to(media_directory):
-                fail(image, "document_id", "resolves outside the media directory")
+            path = (document_dir / f"{document_id}.png").resolve()
+            if not path.is_relative_to(document_dir):
+                fail(document, "document_id", "resolves outside the document directory")
             with path.open("rb") as stream:
                 prefix = stream.read(9)
             if len(prefix) <= 8 or prefix[:8] != PNG_SIGNATURE:
-                fail(image, "document_id", "does not resolve to a nonempty PNG")
+                fail(document, "document_id", "does not resolve to a nonempty PNG")
         except OSError:
-            fail(image, "document_id", "does not resolve to a readable local PNG")
+            fail(document, "document_id", "does not resolve to a readable local PNG")
         document_paths[document_id] = path
 
     documents_by_event = _groups(tuple(documents.values()), "related_txn_id")
     for event in events.values():
         if event.amount is None and not documents_by_event.get(event.txn_id):
-            fail(event, "amount", "is blank without a linked image")
+            fail(event, "amount", "is blank without a linked scanned document")
 
     return Dataset(
         directory=directory,
         bills=bills,
-        sample_requests=sample_requests,
         profiles=profiles,
         events=events,
-        options=options,
+        terms=terms,
         messages=messages,
         documents=documents,
         rates=rates,
         events_by_entity=_groups(tuple(events.values()), "entity_id"),
-        terms_by_request=terms_by_request,
+        terms_by_bill=terms_by_bill,
         messages_by_entity=_groups(tuple(messages.values()), "entity_id"),
-        messages_by_request=_groups(tuple(messages.values()), "bill_id"),
-        messages_by_event=_groups(tuple(messages.values()), "related_txn_id"),
         documents_by_entity=_groups(tuple(documents.values()), "entity_id"),
-        documents_by_request=_groups(tuple(documents.values()), "bill_id"),
         documents_by_event=documents_by_event,
         document_paths=document_paths,
-        template_request_ids=tuple(template),
     )
 
 
 def summarize_dataset(dataset: Dataset) -> dict[str, object]:
-    """Return structural observations and unresolved media amounts, never predictions."""
+    """Structural counts and the amounts that only a scanned document can supply."""
     return {
         "dataset": str(dataset.directory),
         "counts": {
-            "bills.csv": len(dataset.bills),
-            "sample_requests.csv": len(dataset.sample_requests),
-            "financial_profiles.csv": len(dataset.profiles),
-            "financial_events.csv": len(dataset.events),
-            "request_payment_options.csv": len(dataset.options),
-            "exchange_rates.csv": len(dataset.rates),
-            "messages.csv": len(dataset.messages),
-            "documents.csv": len(dataset.documents),
-            "output.csv": len(dataset.template_request_ids),
+            "bills": len(dataset.bills),
+            "entities": len(dataset.profiles),
+            "ledger_transactions": len(dataset.events),
+            "payment_terms": len(dataset.terms),
+            "fx_rates": len(dataset.rates),
+            "correspondence": len(dataset.messages),
+            "documents": len(dataset.documents),
         },
         "currencies": sorted({profile.home_currency for profile in dataset.profiles.values()}),
-        "unresolved_amounts": [
-            {"txn_id": event.txn_id, "image_ids": [image.document_id for image in dataset.documents_by_event[event.txn_id]]}
+        "amounts_only_in_documents": [
+            {"txn_id": event.txn_id,
+             "document_ids": [doc.document_id for doc in dataset.documents_by_event[event.txn_id]]}
             for event in dataset.events.values() if event.amount is None
         ],
-        "media_files": [{"document_id": key, "path": str(path)} for key, path in dataset.document_paths.items()],
     }

@@ -205,7 +205,7 @@ def profile(**overrides):
 def bill(**overrides):
     return Bill.model_validate({
         "bill_id": "request_fixture", "entity_id": ENTITY, "run_date": RUN_DATE,
-        "bill_type": "purchase", "amount_due": "500.00",
+        "bill_type": "inventory", "amount_due": "500.00",
         "due_date": "2026-03-31", "part_payment_allowed": "true",
         "bill_text": "Can I afford this?",
     } | overrides)

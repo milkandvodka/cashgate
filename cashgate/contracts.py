@@ -125,7 +125,7 @@ class Bill(Record):
     bill_id: Text
     entity_id: Text
     run_date: ISODate
-    bill_type: Literal["purchase", "travel", "education", "family_transfer", "debt_repayment", "investment", "housing", "emergency_expense", "other"]
+    bill_type: Literal["inventory", "logistics", "rent", "utilities", "software", "marketing", "professional_services", "contractor", "equipment", "tax", "other"]
     amount_due: PositiveMoney
     due_date: ISODate
     part_payment_allowed: CSVBool
@@ -178,8 +178,10 @@ class LedgerTxn(Record):
 
     @model_validator(mode="after")
     def validate_cash_and_floor(self) -> Self:
-        if self.direction != "non_cash" and self.status in {"settled", "pending", "scheduled"} and self.settlement_date is None:
-            raise ValueError("settlement_date is required for a resolved cash event")
+        # A pending bank entry may not have a value date yet; reconstruction turns
+        # that into an exception instead of guessing a date.
+        if self.direction != "non_cash" and self.status in {"settled", "scheduled"} and self.settlement_date is None:
+            raise ValueError("settlement_date is required for a settled or scheduled cash event")
         if self.status == "unrealized" and self.direction != "non_cash":
             raise ValueError("unrealized events must be non_cash")
         if self.flexibility in {"reducible", "reducible_or_pausable"} and self.minimum_allowed_amount is None:
@@ -242,30 +244,8 @@ OUTPUT_COLUMNS = (
     "bill_id", "safe_to_pay_today", "outcome", "payment_method",
     "schedule", "earliest_full_payment_date", "cost_cuts", "rationale",
 )
+EXCEPTION_COLUMNS = ("bill_id", "reason_code", "detail", "source_ids")
 BILL_COLUMNS = tuple(Bill.model_fields)
-
-
-class SampleRow(Bill):
-    """Evaluator-only boundary. Dataset construction immediately discards labels."""
-
-    safe_to_pay_today: NonnegativeMoney
-    outcome: Outcome
-    payment_method: PaymentMethod
-    schedule: Text
-    earliest_full_payment_date: OptionalDate
-    cost_cuts: Text
-    rationale: Text
-
-
-class OutputTemplateRow(Record):
-    bill_id: Text
-    safe_to_pay_today: Literal[""]
-    outcome: Literal[""]
-    payment_method: Literal[""]
-    schedule: Literal[""]
-    earliest_full_payment_date: Literal[""]
-    cost_cuts: Literal[""]
-    rationale: Literal[""]
 
 
 class BillContext(Record):
