@@ -1,0 +1,89 @@
+import csv
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from cashgate.contracts import EXCEPTION_COLUMNS, OUTPUT_COLUMNS
+from cashgate.evaluation import evaluate, write_report
+from cashgate.synth import generate
+
+
+def read(path: Path) -> list[dict]:
+    with path.open(encoding="utf-8", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def write(path: Path, columns, rows) -> None:
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=columns, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+class EvaluationTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        root = Path(cls.temp.name)
+        cls.data, cls.truth = root / "data", root / "truth"
+        generate(7, 30, cls.data, cls.truth)
+        cls.expected = read(cls.truth / "payment_run.csv")
+        cls.expected_exceptions = read(cls.truth / "exceptions.csv")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def run_dir(self, rows, exceptions) -> Path:
+        folder = Path(tempfile.mkdtemp(dir=self.temp.name))
+        write(folder / "payment_run.csv", OUTPUT_COLUMNS, rows)
+        write(folder / "exceptions.csv", EXCEPTION_COLUMNS, exceptions)
+        return folder
+
+    def score(self, folder: Path) -> dict:
+        return evaluate(self.data, self.truth, folder, folder / "no_ledger.jsonl")
+
+    def test_perfect_run_scores_one(self):
+        result = self.score(self.run_dir(self.expected, self.expected_exceptions))
+        headline = result["headline"]
+        self.assertEqual(headline["decision_match_rate"], 1.0)
+        self.assertEqual((headline["exception_precision"], headline["exception_recall"]), (1.0, 1.0))
+        self.assertEqual(headline["unsafe_payments"], 0)
+        self.assertEqual(result["field_match"]["schedule"], f"{len(self.expected)}/{len(self.expected)}")
+
+    def test_unsafe_plan_detected_against_truth(self):
+        rows = [dict(row) for row in self.expected]
+        held = next(row for row in rows if row["outcome"] == "hold")
+        bill = next(item for item in read(self.data / "bills.csv") if item["bill_id"] == held["bill_id"])
+        held.update(outcome="pay_now", payment_method="full_payment",
+                    schedule=f"{bill['run_date']}:{bill['amount_due']}",
+                    earliest_full_payment_date=bill["run_date"])
+        result = self.score(self.run_dir(rows, self.expected_exceptions))
+        self.assertEqual(result["headline"]["unsafe_payments"], 1)
+        self.assertEqual([item["bill_id"] for item in result["unsafe"]], [held["bill_id"]])
+        self.assertLess(result["headline"]["decision_match_rate"], 1.0)
+
+    def test_exception_precision_recall(self):
+        missed, *kept = self.expected_exceptions
+        wrongly_flagged = self.expected[0]
+        rows = self.expected[1:] + [wrongly_flagged | {"bill_id": missed["bill_id"]}]
+        exceptions = kept + [{"bill_id": wrongly_flagged["bill_id"], "reason_code": "irregular_stream",
+                              "detail": "", "source_ids": ""}]
+        headline = self.score(self.run_dir(rows, exceptions))["headline"]
+        expected_count = len(self.expected_exceptions)
+        self.assertAlmostEqual(headline["exception_recall"], round((expected_count - 1) / expected_count, 4))
+        self.assertAlmostEqual(headline["exception_precision"], round((expected_count - 1) / expected_count, 4))
+        self.assertEqual(headline["decided_but_unresolvable"], 1)
+
+    def test_report_written(self):
+        result = self.score(self.run_dir(self.expected, self.expected_exceptions))
+        folder = Path(tempfile.mkdtemp(dir=self.temp.name))
+        write_report(result, folder / "report.md")
+        text = (folder / "report.md").read_text(encoding="utf-8")
+        self.assertIn("Decision match rate", text)
+        self.assertIn("Exceptions", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
