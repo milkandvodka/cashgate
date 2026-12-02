@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from cashgate.cli import main
 from cashgate.contracts import EXCEPTION_COLUMNS, OUTPUT_COLUMNS
-from cashgate.pipeline import run_payment_run
+from cashgate.pipeline import run_payment_run, verify_run
 from helpers import base_tables, ledger_row, write_dataset
 
 
@@ -108,6 +108,51 @@ class PipelineTest(unittest.TestCase):
         categories = {item["category"] for item in audit["cash_state"]["recurring"]}
         self.assertEqual(categories, {"rent", "sales_settlement"})
         self.assertGreaterEqual(audit["chosen_plan"]["lowest_projected_balance"], "100000")
+
+    def test_decision_ledger_chain_verifies(self):
+        write_dataset(self.data, with_second_bill(base_tables()))
+        run_payment_run(self.data, self.out, self.artifacts, client=None)
+        lines = (self.out / "decision_ledger.jsonl").read_text(encoding="utf-8").splitlines()
+        self.assertEqual([json.loads(line)["bill_id"] for line in lines], ["bill_1", "bill_2"])
+        self.assertEqual(verify_run(self.out), {"ok": True, "entries": 2, "problem": None})
+
+    def test_edited_payment_row_is_detected(self):
+        write_dataset(self.data)
+        run_payment_run(self.data, self.out, self.artifacts, client=None)
+        path = self.out / "payment_run.csv"
+        path.write_text(path.read_text(encoding="utf-8").replace("pay_now", "hold"), encoding="utf-8")
+        result = verify_run(self.out)
+        self.assertFalse(result["ok"])
+        self.assertIn("bill_1", result["problem"])
+
+    def test_edited_ledger_entry_breaks_the_chain(self):
+        write_dataset(self.data, with_second_bill(base_tables()))
+        run_payment_run(self.data, self.out, self.artifacts, client=None)
+        path = self.out / "decision_ledger.jsonl"
+        first, second = path.read_text(encoding="utf-8").splitlines()
+        entry = json.loads(first)
+        entry["record"]["outcome"] = "hold"
+        path.write_text(json.dumps(entry) + "\n" + second + "\n", encoding="utf-8")
+        result = verify_run(self.out)
+        self.assertFalse(result["ok"])
+        self.assertIn("entry 1", result["problem"])
+
+    def test_edited_audit_file_is_detected(self):
+        write_dataset(self.data)
+        run_payment_run(self.data, self.out, self.artifacts, client=None)
+        path = self.out / "audit" / "bill_1.json"
+        path.write_text(path.read_text(encoding="utf-8").replace("pay_now", "pay_later"), encoding="utf-8")
+        self.assertIn("audit", verify_run(self.out)["problem"])
+
+    def test_cli_verify_exit_code_follows_the_chain(self):
+        write_dataset(self.data)
+        run_payment_run(self.data, self.out, self.artifacts, client=None)
+        with redirect_stdout(StringIO()), patch("cashgate.cli.load_env_file"):
+            self.assertEqual(main(["verify", "--out", str(self.out)]), 0)
+        audit = self.out / "audit" / "bill_1.json"
+        audit.write_text(audit.read_text(encoding="utf-8") + " ", encoding="utf-8")
+        with redirect_stdout(StringIO()), patch("cashgate.cli.load_env_file"):
+            self.assertEqual(main(["verify", "--out", str(self.out)]), 2)
 
     def test_cli_run_without_key_writes_outputs(self):
         write_dataset(self.data)

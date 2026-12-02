@@ -9,6 +9,7 @@ goes to `exceptions.csv` with the reason and the records involved.
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import logging
 from datetime import date
@@ -155,6 +156,57 @@ def _write_csv(path: Path, columns, rows) -> None:
     partial.replace(path)
 
 
+GENESIS = "0" * 64
+
+
+def _canonical(value) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _digest(entry: dict) -> str:
+    body = {key: value for key, value in entry.items() if key != "hash"}
+    return hashlib.sha256(_canonical(body).encode("utf-8")).hexdigest()
+
+
+def _chain(ledger: list[dict], bill_id: str, record: dict, is_exception: bool, audit_bytes: bytes) -> dict:
+    """One append-only entry, linked to the previous one by its hash."""
+    entry = {"seq": len(ledger) + 1, "bill_id": bill_id,
+             "kind": "exception" if is_exception else "decision", "record": record,
+             "audit_sha256": hashlib.sha256(audit_bytes).hexdigest(),
+             "prev": ledger[-1]["hash"] if ledger else GENESIS}
+    return entry | {"hash": _digest(entry)}
+
+
+def verify_run(out_dir: Path) -> dict:
+    """Recheck a finished run: the hash chain link by link, every published row
+    against its ledger entry, and every audit file against its recorded hash."""
+    out_dir = Path(out_dir)
+    lines = (out_dir / "decision_ledger.jsonl").read_text(encoding="utf-8").splitlines()
+    rows = {}
+    for name in ("payment_run.csv", "exceptions.csv"):
+        with (out_dir / name).open(encoding="utf-8", newline="") as stream:
+            rows |= {row["bill_id"]: row for row in csv.DictReader(stream)}
+
+    def fail(problem: str) -> dict:
+        return {"ok": False, "entries": len(lines), "problem": problem}
+
+    previous = GENESIS
+    for number, line in enumerate(lines, start=1):
+        entry = json.loads(line)
+        if entry.get("prev") != previous or entry.get("hash") != _digest(entry):
+            return fail(f"entry {number} ({entry.get('bill_id')}) does not match the hash chain")
+        previous = entry["hash"]
+        bill_id = entry["bill_id"]
+        if rows.pop(bill_id, None) != entry["record"]:
+            return fail(f"published row for {bill_id} differs from ledger entry {number}")
+        audit = out_dir / "audit" / f"{bill_id}.json"
+        if not audit.is_file() or hashlib.sha256(audit.read_bytes()).hexdigest() != entry["audit_sha256"]:
+            return fail(f"audit file for {bill_id} differs from ledger entry {number}")
+    if rows:
+        return fail(f"rows with no ledger entry: {', '.join(sorted(rows))}")
+    return {"ok": True, "entries": len(lines), "problem": None}
+
+
 def run_payment_run(data_dir: Path, out_dir: Path, artifacts_dir: Path, client=None) -> dict:
     """Decide every bill in `data_dir` and write the run to `out_dir`.
 
@@ -167,6 +219,7 @@ def run_payment_run(data_dir: Path, out_dir: Path, artifacts_dir: Path, client=N
     decided: list[dict] = []
     exceptions: list[dict] = []
     read_by_model: list[str] = []
+    ledger: list[dict] = []
     for position, bill in enumerate(dataset.bills, start=1):
         context = dataset.context(bill.bill_id)
         state = build_state(context)
@@ -201,12 +254,16 @@ def run_payment_run(data_dir: Path, out_dir: Path, artifacts_dir: Path, client=N
         else:
             exceptions.append(exception)
         trail = _audit(state, decision, row, exception, used_model)
-        (out_dir / "audit" / f"{bill.bill_id}.json").write_text(
-            json.dumps(trail, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        audit_bytes = (json.dumps(trail, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+        (out_dir / "audit" / f"{bill.bill_id}.json").write_bytes(audit_bytes)
+        ledger.append(_chain(ledger, bill.bill_id, row or exception, exception is not None, audit_bytes))
         log.info("[%d/%d] %s -> %s", position, len(dataset.bills), bill.bill_id,
                  row["outcome"] if row else f"exception:{exception['reason_code']}")
     _write_csv(out_dir / "payment_run.csv", OUTPUT_COLUMNS, decided)
     _write_csv(out_dir / "exceptions.csv", EXCEPTION_COLUMNS, exceptions)
+    partial = out_dir / "decision_ledger.jsonl.partial"
+    partial.write_text("".join(_canonical(entry) + "\n" for entry in ledger), encoding="utf-8")
+    partial.replace(out_dir / "decision_ledger.jsonl")
     return {
         "bills": len(dataset.bills), "decided": len(decided), "exceptions": len(exceptions),
         "read_by_model": len(read_by_model), "out": str(out_dir),

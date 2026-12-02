@@ -1,4 +1,4 @@
-"""cashgate command line: generate data, run the payment run, evaluate it."""
+"""cashgate command line: generate data, run the payment run, verify and evaluate it."""
 
 from __future__ import annotations
 
@@ -86,6 +86,9 @@ def main(argv: list[str] | None = None) -> int:
     score.add_argument("--out", type=Path, default=REPO_ROOT / "out")
     score.add_argument("--artifacts", type=Path, default=REPO_ROOT / "artifacts")
 
+    check = commands.add_parser("verify", help="Recheck a run's hash chain, rows and audit files")
+    check.add_argument("--out", type=Path, default=REPO_ROOT / "out")
+
     inspect = commands.add_parser("inspect", help="Validate a dataset and print its counts")
     inspect.add_argument("--data", type=Path, default=REPO_ROOT / "data")
 
@@ -110,6 +113,10 @@ def main(argv: list[str] | None = None) -> int:
             result = evaluate(args.data, args.truth, args.out, args.artifacts / "usage.jsonl")
             write_report(result, args.out / "report.md")
             result = {"report": str(args.out / "report.md"), "headline": result["headline"]}
+        elif args.command == "verify":
+            from .pipeline import verify_run
+            result = verify_run(args.out)
+            exit_code = 0 if result["ok"] else 2
         elif args.command == "inspect":
             from .data import load_dataset, summarize_dataset
             result = summarize_dataset(load_dataset(args.data))
