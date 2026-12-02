@@ -18,7 +18,7 @@ from pathlib import Path
 
 from .contracts import CostCut, FinancialState
 from .data import load_dataset
-from .decision import UnresolvedStateError, choose_decision, output_row, parse_changes, parse_plan
+from .decision import UnresolvedStateError, _money_text, choose_decision, output_row, parse_changes, parse_plan
 from .evidence import build_state
 from .forecast import forecast
 
@@ -282,7 +282,7 @@ def write_report(result: dict, path: Path) -> None:
         "",
         "| Controller | Bills paid | Unsafe | Total dip below reserve (INR) | Missed | Unresolved | Exact match |",
         "|---|---|---|---|---|---|---|",
-        *[f"| {LADDER_NAMES[name]} | {row['approved']} | {row['unsafe']} | {Decimal(row['reserve_shortfall']):,.0f} | "
+        *[f"| {LADDER_NAMES[name]} | {row['approved']} | {row['unsafe']} | {_money_text('INR', Decimal(row['reserve_shortfall']).quantize(Decimal(1))).removeprefix('INR ')} | "
           f"{row['missed_payable']} | {row['unresolved']} | "
           f"{'-' if row['exact_match'] is None else row['exact_match']} |" for name, row in result["ladder"].items()],
         "",

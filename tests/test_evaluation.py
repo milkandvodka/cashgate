@@ -102,6 +102,13 @@ class EvaluationTest(unittest.TestCase):
         self.assertIn("Compared with simpler controllers", text)
         self.assertIn("95% CI", text)
 
+    def test_report_writes_rupees_in_lakh_and_crore(self):
+        result = self.score(self.run_dir(self.expected, self.expected_exceptions))
+        result["ladder"]["pay_on_due_date"]["reserve_shortfall"] = "152907385.40"
+        folder = Path(tempfile.mkdtemp(dir=self.temp.name))
+        write_report(result, folder / "report.md")
+        self.assertIn("15,29,07,385", (folder / "report.md").read_text(encoding="utf-8"))
+
     def test_match_rate_carries_a_wilson_interval(self):
         headline = self.score(self.run_dir(self.expected, self.expected_exceptions))["headline"]
         low, high = headline["decision_match_ci"]
