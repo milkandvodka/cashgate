@@ -260,7 +260,7 @@ class BillContext(Record):
 
 
 class SourceRef(Record):
-    kind: Literal["message", "image", "bill", "event"]
+    kind: Literal["message", "document", "bill", "event"]
     id: Text
     locator: OptionalText = None
     excerpt: Text

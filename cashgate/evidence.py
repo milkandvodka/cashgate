@@ -391,7 +391,7 @@ def _validate_claims(bundle: BillContext, claims):
     sources = {
         "event": events,
         "message": {row.message_id for row in bundle.messages},
-        "image": {row.document_id for row in bundle.documents},
+        "document": {row.document_id for row in bundle.documents},
         "bill": {bundle.bill.bill_id},
     }
     accepted: list[EvidenceClaim] = []
@@ -1226,9 +1226,21 @@ def _accept(bundle: BillContext, proposals: list) -> list[dict]:
 def extract_claims(bundle: BillContext, client, usage: Path) -> tuple[EvidenceClaim, ...]:
     """Extract validated evidence claims for one bill.
 
-    `usage` is the artifacts directory holding the spend ledger and the content
-    cache. A cached result costs nothing and makes a repeated run reproducible.
+    Correspondence is read in one pass and each scanned document in a pass of its
+    own: measured on this dataset, with an image attached the model reads the
+    image and under-reads the text. `usage` is the artifacts directory holding the
+    spend ledger and the content cache; a cached pass costs nothing.
     """
+    passes = []
+    if bundle.messages or not bundle.documents:
+        passes.append(bundle.model_copy(update={"documents": (), "document_paths": ()}))
+    for document, path in zip(bundle.documents, bundle.document_paths):
+        passes.append(bundle.model_copy(update={
+            "messages": (), "documents": (document,), "document_paths": (path,)}))
+    return tuple(claim for part in passes for claim in _extract_pass(part, client, usage))
+
+
+def _extract_pass(bundle: BillContext, client, usage: Path) -> tuple[EvidenceClaim, ...]:
     payload = _bundle_payload(bundle)
     documents = [path.read_bytes() for path in bundle.document_paths]
     key = _cache_key(payload, documents)

@@ -317,9 +317,10 @@ class ClaimAdmissionTests(unittest.TestCase):
                                       "excerpt": "not in this bundle"}])
         self.assertEqual(state(claims=(outside,)).accepted_claims, ())
 
-    def test_image_and_request_sources_resolve_against_the_bundle(self):
+    def test_document_and_bill_sources_resolve_against_the_bundle(self):
+        # The bundle calls scanned files "documents", so claims cite kind "document".
         supported = claim(source_refs=[
-            {"kind": "image", "id": "image_fixture", "excerpt": "payslip line"},
+            {"kind": "document", "id": "image_fixture", "excerpt": "invoice total line"},
             {"kind": "bill", "id": "request_fixture", "excerpt": "entity wording"},
         ], fact_type="obligation", amount="5.00", currency="USD", category="utilities",
             settlement_date="2026-04-02")
@@ -1182,9 +1183,37 @@ class ExtractionTests(unittest.TestCase):
         picture = Path(self.temp.name) / "image_fixture.png"
         picture.write_bytes(b"\x89PNG\r\n\x1a\nfixture")
         context = bundle(documents=(image_record(),), document_paths=(picture,))
-        _, client = self.run_extract([self.reply()], context=context)
+        _, client = self.run_extract([self.reply(), self.reply()], context=context)
         self.assertEqual(client.chat.call_args.kwargs["messages"][0]["images"],
                          [b"\x89PNG\r\n\x1a\nfixture"])
+
+    def test_text_and_each_document_are_read_in_separate_calls(self):
+        # With an image attached the model under-reads the correspondence, so the
+        # text and every scanned document get their own pass.
+        folder = Path(self.temp.name)
+        (folder / "doc_a.png").write_bytes(b"\x89PNG\r\n\x1a\nA")
+        (folder / "doc_b.png").write_bytes(b"\x89PNG\r\n\x1a\nB")
+        context = bundle(messages=(message(body="Duplicate debit will be reversed."),),
+                         documents=(image_record("doc_a"), image_record("doc_b")),
+                         document_paths=(folder / "doc_a.png", folder / "doc_b.png"))
+        document_claim = self.proposal(source_refs=[{"kind": "document", "id": "doc_a", "excerpt": "total"}])
+        claims, client = self.run_extract(
+            [self.reply(self.proposal()), self.reply(document_claim), self.reply()], context=context)
+        first, second, third = (call.kwargs["messages"][0] for call in client.chat.call_args_list)
+        self.assertNotIn("images", first)
+        self.assertIn("Duplicate debit will be reversed.", first["content"])
+        self.assertEqual(second["images"], [b"\x89PNG\r\n\x1a\nA"])
+        self.assertNotIn("Duplicate debit will be reversed.", second["content"])
+        self.assertEqual(third["images"], [b"\x89PNG\r\n\x1a\nB"])
+        self.assertEqual(len(claims), 2)
+
+    def test_documents_only_skip_the_text_pass(self):
+        picture = Path(self.temp.name) / "doc_a.png"
+        picture.write_bytes(b"\x89PNG\r\n\x1a\nA")
+        context = bundle(messages=(), documents=(image_record("doc_a"),), document_paths=(picture,))
+        _, client = self.run_extract([self.reply()], context=context)
+        self.assertEqual(client.chat.call_count, 1)
+        self.assertIn("images", client.chat.call_args.kwargs["messages"][0])
 
     def test_a_fenced_reply_is_still_read(self):
         fenced = response("Here you go:\n```json\n"
