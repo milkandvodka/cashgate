@@ -1,0 +1,130 @@
+"""cashgate command line: generate data, run the payment run, evaluate it."""
+
+from __future__ import annotations
+
+import argparse
+import importlib.metadata
+import json
+import logging
+import os
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def load_env_file(path: Path) -> None:
+    """Fill missing environment variables from a local KEY=VALUE file.
+
+    An exported variable always wins; values are never echoed; a missing file is
+    not an error.
+    """
+    try:
+        content = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return
+    for line in content.splitlines():
+        entry = line.strip()
+        if not entry or entry.startswith("#") or "=" not in entry:
+            continue
+        name, _, value = entry.partition("=")
+        name, value = name.strip(), value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        if name and name not in os.environ:
+            os.environ[name] = value
+
+
+def model_client():
+    """An Ollama Cloud client when a key is configured, else None."""
+    key = os.environ.get("OLLAMA_API_KEY", "").strip()
+    if not key:
+        return None
+    from ollama import Client
+
+    from .evidence import HOST
+    return Client(host=HOST, headers={"Authorization": "Bearer " + key}, timeout=240.0)
+
+
+def doctor() -> tuple[dict, int]:
+    from .evidence import MODEL
+    problems = []
+    versions = {}
+    for name in ("ollama", "pydantic", "pillow"):
+        try:
+            versions[name] = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            versions[name] = None
+            problems.append(f"missing dependency: {name} (run `uv sync`)")
+    if sys.version_info[:2] != (3, 13):
+        problems.append("Python 3.13 is required")
+    return {"python": sys.version.split()[0], "dependencies": versions, "model": MODEL,
+            "ollama_api_key_configured": bool(os.environ.get("OLLAMA_API_KEY", "").strip()),
+            "problems": problems}, 2 if problems else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    load_env_file(REPO_ROOT / ".env")
+    parser = argparse.ArgumentParser(prog="cashgate", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    gen = commands.add_parser("generate", help="Write a synthetic dataset and its answer key")
+    gen.add_argument("--seed", type=int, default=2026)
+    gen.add_argument("--bills", type=int, default=120)
+    gen.add_argument("--data", type=Path, default=REPO_ROOT / "data")
+    gen.add_argument("--truth", type=Path, default=REPO_ROOT / "truth")
+
+    run = commands.add_parser("run", help="Decide every bill; write payment_run.csv, exceptions.csv, audit/")
+    run.add_argument("--data", type=Path, default=REPO_ROOT / "data")
+    run.add_argument("--out", type=Path, default=REPO_ROOT / "out")
+    run.add_argument("--artifacts", type=Path, default=REPO_ROOT / "artifacts")
+    run.add_argument("--offline", action="store_true", help="Never call the model")
+
+    score = commands.add_parser("evaluate", help="Score a run against the answer key; write report.md")
+    score.add_argument("--data", type=Path, default=REPO_ROOT / "data")
+    score.add_argument("--truth", type=Path, default=REPO_ROOT / "truth")
+    score.add_argument("--out", type=Path, default=REPO_ROOT / "out")
+    score.add_argument("--artifacts", type=Path, default=REPO_ROOT / "artifacts")
+
+    inspect = commands.add_parser("inspect", help="Validate a dataset and print its counts")
+    inspect.add_argument("--data", type=Path, default=REPO_ROOT / "data")
+
+    health = commands.add_parser("doctor", help="Check the local setup")
+    health.add_argument("--check-model", action="store_true", help="Two tiny metered model probes")
+    health.add_argument("--data", type=Path, default=REPO_ROOT / "data")
+    health.add_argument("--artifacts", type=Path, default=REPO_ROOT / "artifacts")
+
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
+    exit_code = 0
+    try:
+        if args.command == "generate":
+            from .synth import generate
+            result = generate(args.seed, args.bills, args.data, args.truth)
+        elif args.command == "run":
+            from .pipeline import run_payment_run
+            client = None if args.offline else model_client()
+            result = run_payment_run(args.data, args.out, args.artifacts, client=client)
+        elif args.command == "evaluate":
+            from .evaluation import evaluate, write_report
+            result = evaluate(args.data, args.truth, args.out, args.artifacts / "usage.jsonl")
+            write_report(result, args.out / "report.md")
+            result = {"report": str(args.out / "report.md"), "headline": result["headline"]}
+        elif args.command == "inspect":
+            from .data import load_dataset, summarize_dataset
+            result = summarize_dataset(load_dataset(args.data))
+        else:
+            result, exit_code = doctor()
+            if args.check_model and not exit_code:
+                from .evidence import run_smoke_check
+                result["model_check"] = run_smoke_check(args.data, args.artifacts)
+        print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
+        return exit_code
+    except (ValueError, OSError, ImportError) as error:
+        print(json.dumps({"error": getattr(error, "code", type(error).__name__), "message": str(error)},
+                         ensure_ascii=False), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

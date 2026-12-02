@@ -121,8 +121,8 @@ def _locked_ledger(artifacts_dir: Path):
     if artifacts_dir.is_symlink() or artifacts_dir.is_junction():
         raise SmokeCheckError("artifacts_invalid", "Artifacts directory must not be a symbolic link or junction.")
     artifacts_dir.mkdir(parents=True, exist_ok=True)
-    lock = artifacts_dir / "development_usage.lock"
-    ledger = artifacts_dir / "development_usage.jsonl"
+    lock = artifacts_dir / "usage.lock"
+    ledger = artifacts_dir / "usage.jsonl"
     if ledger.is_symlink():
         raise SmokeCheckError("ledger_invalid", "Usage ledger must not be a symbolic link.")
     token = uuid4().hex

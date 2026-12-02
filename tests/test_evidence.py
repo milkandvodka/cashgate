@@ -56,7 +56,7 @@ class EvidenceTests(unittest.TestCase):
         return result, client, factory
 
     def records(self):
-        return [json.loads(line) for line in (self.artifacts / "development_usage.jsonl").read_text().splitlines()]
+        return [json.loads(line) for line in (self.artifacts / "usage.jsonl").read_text().splitlines()]
 
     def test_missing_key_never_loads_data_creates_files_or_constructs_client(self):
         with patch.dict(os.environ, {}, clear=True), patch.object(evidence, "_select_probe_image") as image, patch.object(evidence, "Client") as client:
@@ -79,11 +79,11 @@ class EvidenceTests(unittest.TestCase):
             self.assertFalse(call.kwargs["think"])
             self.assertEqual(call.kwargs["options"], {"temperature": 0, "num_predict": 512})
             self.assertNotIn("format", call.kwargs)
-        ledger = (self.artifacts / "development_usage.jsonl").read_text()
+        ledger = (self.artifacts / "usage.jsonl").read_text()
         self.assertNotIn("unit-test-secret", ledger)
         self.assertNotIn("PRIVATE FINANCIAL TEXT", ledger)
         self.assertNotIn("PRIVATE FINANCIAL TEXT", json.dumps(result))
-        self.assertFalse((self.artifacts / "development_usage.lock").exists())
+        self.assertFalse((self.artifacts / "usage.lock").exists())
 
     def test_cached_token_rate_and_unknown_counters(self):
         usage = evidence._usage(response())
@@ -117,8 +117,8 @@ class EvidenceTests(unittest.TestCase):
             self.run_probe([httpx.ReadTimeout("secret payload")] * 3)
         self.assertEqual(raised.exception.code, "provider_timeout")
         self.assertEqual(len(self.records()), 6)
-        self.assertEqual(evidence._accounted_total(self.artifacts / "development_usage.jsonl"), 3 * evidence.RESERVATION_USD)
-        self.assertNotIn("secret payload", (self.artifacts / "development_usage.jsonl").read_text())
+        self.assertEqual(evidence._accounted_total(self.artifacts / "usage.jsonl"), 3 * evidence.RESERVATION_USD)
+        self.assertNotIn("secret payload", (self.artifacts / "usage.jsonl").read_text())
 
     def test_http_retryable_but_authentication_is_not(self):
         result, _, _ = self.run_probe([
@@ -144,7 +144,7 @@ class EvidenceTests(unittest.TestCase):
 
     def test_budget_exhaustion_prevents_paid_call(self):
         self.artifacts.mkdir()
-        evidence._append_record(self.artifacts / "development_usage.jsonl", {
+        evidence._append_record(self.artifacts / "usage.jsonl", {
             "event": "reserved", "call_id": "prior-call", "reserved_cost_usd": "9.95",
         })
         with patch.dict(os.environ, {"OLLAMA_API_KEY": "unit-test-secret"}), patch.object(evidence, "_select_probe_image", return_value=("synthetic-image", self.image)), patch.object(evidence, "Client") as client:
@@ -156,7 +156,7 @@ class EvidenceTests(unittest.TestCase):
 
     def test_held_lock_is_not_removed_or_used(self):
         self.artifacts.mkdir()
-        lock = self.artifacts / "development_usage.lock"
+        lock = self.artifacts / "usage.lock"
         lock.write_text("another-owner")
         with self.assertRaises(evidence.SmokeCheckError) as raised:
             self.run_probe([])
@@ -1275,7 +1275,7 @@ class ExtractionTests(unittest.TestCase):
 
     def test_usage_is_recorded_and_no_key_material_is_written(self):
         self.run_extract([self.reply(self.proposal())])
-        ledger = (self.artifacts / "development_usage.jsonl").read_text(encoding="utf-8")
+        ledger = (self.artifacts / "usage.jsonl").read_text(encoding="utf-8")
         records = [json.loads(line) for line in ledger.splitlines()]
         self.assertEqual([item["event"] for item in records], ["reserved", "finished"])
         self.assertEqual(records[1]["probe"], "evidence")
@@ -1284,7 +1284,7 @@ class ExtractionTests(unittest.TestCase):
 
     def test_the_budget_stops_an_extraction_before_any_call(self):
         self.artifacts.mkdir(parents=True)
-        evidence._append_record(self.artifacts / "development_usage.jsonl", {
+        evidence._append_record(self.artifacts / "usage.jsonl", {
             "event": "reserved", "call_id": "prior", "reserved_cost_usd": "9.99"})
         client = Mock()
         with self.assertRaises(evidence.SmokeCheckError) as raised:

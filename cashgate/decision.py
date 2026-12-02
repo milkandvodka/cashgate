@@ -325,6 +325,30 @@ def serialize_changes(changes) -> str:
         for item in changes)
 
 
+def parse_plan(text: str) -> tuple[Payment, ...]:
+    """Typed payments, so 620.4 and 620.40 compare equal."""
+    if text == "none":
+        return ()
+    return tuple(Payment(date=when, amount=amount)
+                 for when, _, amount in (part.partition(":") for part in text.split("|")))
+
+
+def parse_changes(text: str) -> tuple[tuple[str, str, Decimal | None], ...]:
+    """`pause:<txn_id>` / `reduce_to:<txn_id>:<amount>` entries as tuples."""
+    if text == "none":
+        return ()
+    parsed = []
+    for part in text.split("|"):
+        bits = part.split(":")
+        if bits[0] == "pause" and len(bits) == 2:
+            parsed.append(("pause", bits[1], None))
+        elif bits[0] == "reduce_to" and len(bits) == 3:
+            parsed.append(("reduce_to", bits[1], Decimal(bits[2])))
+        else:
+            raise ValueError(f"unreadable cost cut: {part}")
+    return tuple(parsed)
+
+
 def output_row(decision: Decision) -> dict[str, str]:
     """The eight submission columns for one bill, in contract order."""
     earliest = decision.earliest_full_payment_date
