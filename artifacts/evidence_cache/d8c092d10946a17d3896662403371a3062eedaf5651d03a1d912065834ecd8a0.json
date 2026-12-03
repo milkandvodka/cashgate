@@ -1,0 +1,1 @@
+[{"amount": "28413.22", "claim_id": "be99360050b4f7c4b190ab98", "confidence": "high", "currency": "INR", "entity_id": "ent_022", "fact_type": "amount", "operation": "confirm", "scope": "event", "source_refs": [{"excerpt": "Invoice total INR 28,413.22; Amount payable INR 28,413.22", "id": "doc_022_1", "kind": "document"}], "target_txn_ids": ["txn_022_079"]}]

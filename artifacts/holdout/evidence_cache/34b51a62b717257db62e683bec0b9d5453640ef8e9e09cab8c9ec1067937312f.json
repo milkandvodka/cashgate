@@ -1,0 +1,1 @@
+[{"amount": "220671.08", "claim_id": "52079a1b1302cd7158bd9252", "confidence": "high", "currency": "INR", "entity_id": "ent_075", "fact_type": "amount", "operation": "confirm", "scope": "event", "source_refs": [{"excerpt": "NET AMOUNT PAYABLE Rs 2,20,671.08/-", "id": "doc_075_1", "kind": "document"}], "target_txn_ids": ["txn_075_081"]}]

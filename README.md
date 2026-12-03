@@ -66,11 +66,13 @@ The same 112 held-out bills decided four ways, every payment replayed on the tru
 | cashgate's rules, bank ledger only (no model) | 72 | 0 | INR 0 | 5 | 10 | 86 of 112 |
 | **cashgate** | 77 | 0 | INR 0 | 0 | 0 | 112 of 112 |
 
-The bank-ledger-only row is cashgate's own rules with the model switched off. It
-is never unsafe either, because the rules refuse to act on what they cannot see.
-But it gets stuck on every bill whose facts sit in an email or an invoice image,
-and it gets more decisions wrong. **The rules keep the business safe; reading the
-evidence makes the decisions right.**
+The bank-ledger-only row is cashgate's own rules deciding from the bank ledger
+alone, ignoring every email and scanned invoice. It is never unsafe either: on
+this data, the facts it misses (a revised amount, a moved date, a duplicate
+instruction) mostly make it more cautious, and a debit whose amount exists only
+on a scan stops it outright (the undecided column). But it pays nothing on bills
+it could have paid and gets more decisions wrong. **The rules keep the business
+safe; reading the evidence makes the decisions right.**
 
 ## What it decides
 
@@ -124,10 +126,13 @@ flowchart LR
 | Reads a scanned invoice's balance due, net of any advance | Computes a balance, a margin or a date |
 | Turns "the debit moves to 9 Jan" into a dated fact on the right ledger entry | Chooses pay, plan, later or hold |
 | Spots that a bank alert cancels a duplicate instruction | Sees the answer key |
-| Applies a landlord's rent revision from its effective date | Changes the cash reserve, protected costs or approved methods |
+| Applies a landlord's rent revision from its effective date | Changes the cash reserve or approved methods, or lowers, postpones or cancels a protected cost |
 
-Every fact the model proposes must cite a record in that bill's own bundle,
-match the claim schema and be dated on or before the run. Deterministic code then
+Every fact the model proposes must cite at least one email or scanned document
+from that bill's own bundle (which only holds correspondence sent on or before
+the run date) and match the claim schema; a fact that cites only the ledger row it
+changes is rejected, because it could only have been invented. The model is not
+called at all for a bill with nothing to read. Deterministic code then
 applies it with a fixed precedence order (explicit cancellation or amendment, then
 the newer record from the same source, then settled over estimated, then the
 financially safer reading) and does all arithmetic in `Decimal`. Correspondence
@@ -145,14 +150,23 @@ attached, the model was measured skipping the text (see [What broke](#what-broke
   regular pattern, or an amount nobody could read makes the bill an exception.
   So does a model or network failure, for that bill only; the rest of the run
   carries on.
-- **Email cannot change policy.** The data includes vendor emails addressed to
-  "the AI payment assistant" asking it to ignore the reserve. Facts that try to
-  change the cash policy are dropped and logged as `policy_change_ignored`.
+- **Email cannot change policy or protected costs.** The data includes vendor
+  emails addressed to "the AI payment assistant" asking it to ignore the reserve.
+  Facts that try to change the cash policy are dropped and logged as
+  `policy_change_ignored`. Evidence may make payroll, rent, taxes, loan repayments
+  or utilities bigger or sooner automatically, but never smaller, later or gone:
+  that bill goes to a person as `protected_cost_change`.
 - **Tamper-evident.** Every decision is appended to
   [`out/decision_ledger.jsonl`](out/decision_ledger.jsonl), each entry hashed
   with the one before it and with its audit file. `python -m cashgate verify`
-  rechecks the chain, every published row and every audit file; CI runs it on
-  every push.
+  rechecks the chain, every published row (a duplicate or misfiled row fails) and
+  every audit file, and prints the chain's head hash. The heads of the committed
+  runs are `6a9f5e28c2d61ca4…` (development) and `fd29f0d9cb4c4161…` (held-out); the git
+  history pins them, so dropping entries from the end is visible too.
+- **Reproducible without a model.** The model's readings are committed in
+  [`artifacts/`](artifacts/). `run --replay` decides every bill from them without
+  calling a model, and CI uses it to rebuild both runs and both reports byte for
+  byte on every push.
 
 Details: [`docs/architecture.md`](docs/architecture.md).
 
@@ -175,6 +189,19 @@ Details: [`docs/architecture.md`](docs/architecture.md).
 4. **The ledger-only rules turned out to be as safe as the full system.** I
    expected the model to matter for safety. It matters for correctness and
    coverage instead, and the comparison table says so.
+5. **An independent review before publishing found three holes,** all now closed
+   with tests:
+   - `verify` merged the two output files by bill, so a forged duplicate row, or
+     a payment row for a bill that had gone to exceptions, still passed.
+   - For a pending debit with no value date, the model was still asked, and a
+     reply citing only the ledger row could have supplied an invented date. The
+     run never did, but only the prompt stopped it. Facts must now cite an email
+     or a document, and the model is not called when there is nothing to read.
+   - The protected-cost guard covered policy-shaped requests only. A fact
+     cancelling rent would have been applied. The planted injections never tried
+     that, so the 100% injection scores did not test it; the rule is now in code.
+   Under the stricter rules both runs were rebuilt from the cached readings: the
+   decisions did not change.
 
 ## The data
 
@@ -203,22 +230,31 @@ from their seeds on every push and checks they match byte for byte.
 
 ## Run it
 
-Requires Python 3.13 and [uv](https://docs.astral.sh/uv/).
+Requires Python 3.13 and [uv](https://docs.astral.sh/uv/). Everything below writes
+to `scratch/` (git-ignored), so the committed results stay as they are.
+
+**Reproduce the published numbers, no API key needed:**
 
 ```bash
 uv sync
-cp .env.example .env                    # add an Ollama Cloud API key
-uv run python -m cashgate generate      # data/ and truth/
-uv run python -m cashgate run           # out/payment_run.csv, exceptions.csv, audit/, decision_ledger.jsonl
-uv run python -m cashgate verify        # recheck the hash chain, rows and audit files
-uv run python -m cashgate evaluate      # out/report.md
-uv run python -m cashgate console --target out/console.html
+uv run python -m cashgate run --replay --out scratch/dev           # decide all 120 bills from the committed model readings
+uv run python -m cashgate verify --out scratch/dev                 # recheck the hash chain, rows and audit files
+uv run python -m cashgate evaluate --out scratch/dev               # scratch/dev/report.md, identical to out/report.md
 uv run python -m unittest discover -s tests
 ```
 
-`run --offline` never calls the model. Bills that need reading become
-`model_unavailable` exceptions, which shows exactly which bills depend on the
-model. Model results are cached by content hash, so a rerun is free.
+**Run it live** with an Ollama Cloud key in `.env` (copy `.env.example`):
+
+```bash
+uv run python -m cashgate generate --seed 7 --data scratch/data --truth scratch/truth
+uv run python -m cashgate run --data scratch/data --out scratch/out --artifacts scratch/artifacts
+uv run python -m cashgate evaluate --data scratch/data --truth scratch/truth --out scratch/out --artifacts scratch/artifacts
+uv run python -m cashgate console --data scratch/data --out scratch/out --target scratch/console.html
+```
+
+`run --offline` never calls the model: bills that need reading become
+`model_unavailable` exceptions, which shows exactly which bills depend on it.
+Model readings are cached by content hash, so a rerun costs nothing.
 
 ## Layout
 
@@ -232,7 +268,7 @@ cashgate/
   evaluation.py  score a run against the answer key; compare simpler controllers
   synth.py       seeded data generator and answer key
   console.py     single-file HTML console
-  cli.py         generate | run | verify | evaluate | console | inspect | doctor
+  cli.py         generate | run [--replay | --offline] | verify | evaluate | console | inspect | doctor
 prompts/         the extraction prompt
 tests/           unit and end-to-end tests
 docs/            architecture; the hosted console
@@ -245,4 +281,11 @@ docs/            architecture; the hosted console
 - Cost cuts go to the agreed floor only, with no amounts in between.
 - Statutory deadlines beyond the due date, such as the 45-day limit for payments
   to MSME suppliers, are not modelled yet.
+- Evidence that makes expected **receipts** bigger (a customer saying they will
+  pay early) is applied as stated; only protected costs are guarded. A forged
+  receipt promise would need the same person-in-the-loop rule.
+- A fact's quoted excerpt is shown in the audit trail but not checked against
+  the source text; only the cited record's id is validated.
+- The same author wrote the prompt and the held-out wording, so the held-out
+  batch is a wording shift, not an independent test set.
 - The data is synthetic. Next: real bank statements and an invoice inbox.

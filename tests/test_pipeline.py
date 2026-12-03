@@ -184,6 +184,20 @@ class PipelineTest(unittest.TestCase):
         last = json.loads((self.out / "decision_ledger.jsonl").read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual(verify_run(self.out)["head"], last["hash"])
 
+    def test_replay_rebuilds_a_run_from_cached_readings_without_a_model(self):
+        write_dataset(self.data, with_second_bill(base_tables()))
+        run_payment_run(self.data, self.out, self.artifacts, client=FakeClient())
+        replayed = self.out.parent / "replayed"
+        run_payment_run(self.data, replayed, self.artifacts, client=None, replay=True)
+        for name in ("payment_run.csv", "exceptions.csv", "decision_ledger.jsonl", "audit/bill_2.json"):
+            self.assertEqual((self.out / name).read_bytes(), (replayed / name).read_bytes(), name)
+
+    def test_replay_without_a_cached_reading_is_an_exception(self):
+        write_dataset(self.data, with_second_bill(base_tables()))
+        run_payment_run(self.data, self.out, self.artifacts, client=None, replay=True)
+        [row] = read_csv(self.out / "exceptions.csv")
+        self.assertEqual((row["bill_id"], row["reason_code"]), ("bill_2", "not_cached"))
+
     def test_cli_verify_exit_code_follows_the_chain(self):
         write_dataset(self.data)
         run_payment_run(self.data, self.out, self.artifacts, client=None)

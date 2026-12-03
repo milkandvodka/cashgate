@@ -4,5 +4,8 @@
 .venv/
 __pycache__/
 *.py[cod]
-artifacts/
+# Model readings and the spend log are committed so `run --replay` can rebuild
+# every published run without calling a model; only lock files stay local.
+artifacts/**/usage.lock
 *.partial
+scratch/

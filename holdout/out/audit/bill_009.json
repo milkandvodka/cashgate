@@ -5,7 +5,7 @@
   "amount_due": "1797031.00",
   "due_date": "2026-12-19",
   "evidence": {
-    "read_by_model": true,
+    "read_by_model": false,
     "claims_accepted": []
   },
   "issues": [

@@ -36,15 +36,16 @@ jobs:
           diff -r --exclude=documents /tmp/dev/data data
           diff -r --exclude=documents /tmp/holdout/data holdout/data
 
-      - name: Offline run reproduces every decision that needs no model
+      - name: Replaying the committed model readings rebuilds both runs and reports byte for byte
         run: |
-          uv run python -m cashgate run --offline --data data --out /tmp/offline --artifacts /tmp/artifacts
-          uv run python - <<'EOF'
-          import csv
-          committed = {r["bill_id"]: r for r in csv.DictReader(open("out/payment_run.csv", encoding="utf-8"))}
-          offline = list(csv.DictReader(open("/tmp/offline/payment_run.csv", encoding="utf-8")))
-          assert offline, "offline run decided nothing"
-          mismatched = [r["bill_id"] for r in offline if committed.get(r["bill_id"]) != r]
-          assert not mismatched, f"offline decisions differ from the committed run: {mismatched}"
-          print(f"{len(offline)} offline decisions identical to the committed run")
-          EOF
+          uv run python -m cashgate run --replay --data data --out /tmp/replay/dev --artifacts artifacts
+          uv run python -m cashgate evaluate --data data --truth truth --out /tmp/replay/dev --artifacts artifacts
+          diff -r out /tmp/replay/dev
+          uv run python -m cashgate run --replay --data holdout/data --out /tmp/replay/holdout --artifacts artifacts/holdout
+          uv run python -m cashgate evaluate --data holdout/data --truth holdout/truth --out /tmp/replay/holdout --artifacts artifacts/holdout
+          diff -r holdout/out /tmp/replay/holdout
+
+      - name: With no model at all, every bill that needs reading is an exception, never a guess
+        run: |
+          uv run python -m cashgate run --offline --data data --out /tmp/offline --artifacts /tmp/empty
+          test "$(tail -n +2 /tmp/offline/exceptions.csv | wc -l)" -eq 89

@@ -76,15 +76,22 @@ decisions:
 | recurring cost amended from a date | splits the stream at that date |
 | recurring cost ended | stops the stream |
 
-Each claim must cite a record in this bill's bundle, pass the claim schema and be
-observed on or before the run date. Conflicting claims resolve by: explicit
+Each claim must cite records in this bill's bundle, at least one of them an email
+or a scanned document (a claim citing only the ledger row it changes is
+rejected), and pass the claim schema. The bundle only holds correspondence sent on
+or before the run date, and a claim whose own `observed_at` is later is rejected.
+The model is not called for a bill with nothing to read. Conflicting claims
+resolve by: explicit
 cancellation/settlement/amendment, then the newer record from the same source,
 then a settled fact over an estimate, then the financially safer reading.
 
 **Trust boundary.** All evidence is untrusted. Claims that try to change the cash
 policy (protected categories, approved methods, reserve) are discarded and logged
-as `policy_change_ignored`. The demo dataset contains an email addressed to "the
-AI payment assistant" asking it to ignore the reserve; it has no effect.
+as `policy_change_ignored`. Evidence may make a protected cost (payroll, rent,
+tax, loan repayment, utilities) bigger or sooner, but a claim that would cancel,
+lower or postpone one is not applied: the bill goes to a person as
+`protected_cost_change`. The demo dataset contains an email addressed to "the AI
+payment assistant" asking it to ignore the reserve; it has no effect.
 
 ## 4. Forecast (`cashgate/forecast.py`)
 
@@ -126,10 +133,15 @@ means `hold`. The rationale is written from the verified plan, not generated.
   balance for 91 days before and after the plan.
 - `decision_ledger.jsonl`: one append-only entry per bill holding the published
   row (or exception), the SHA-256 of its audit file and the hash of the entry
-  before it. `python -m cashgate verify` recomputes the chain and checks every
-  published row and audit file against it; any edit breaks it.
+  before it. `python -m cashgate verify` recomputes the chain, checks that each
+  decision sits in `payment_run.csv` and each exception in `exceptions.csv` exactly
+  once, checks every audit file, and prints the head hash. Any edit breaks the
+  chain; dropping entries from the end changes the head, which git pins.
+- `run --replay` re-decides every bill from the cached model readings in
+  `artifacts/` without calling a model. CI uses it to rebuild both committed runs
+  and their reports byte for byte.
 - `python -m cashgate console` turns a run into one self-contained HTML page with
-  the data embedded as JSON (every `<` escaped, every string HTML-escaped before
+  the data embedded as JSON (every `<` escaped, and every value HTML-escaped before
   it is rendered). The hosted console in `docs/` is built this way.
 
 ## 7. Evaluation (`cashgate/evaluation.py`, `cashgate/synth.py`)

@@ -230,11 +230,16 @@ def verify_run(out_dir: Path) -> dict:
     return {"ok": True, "entries": len(lines), "problem": None, "head": previous}
 
 
-def run_payment_run(data_dir: Path, out_dir: Path, artifacts_dir: Path, client=None) -> dict:
+def run_payment_run(data_dir: Path, out_dir: Path, artifacts_dir: Path, client=None,
+                    replay: bool = False) -> dict:
     """Decide every bill in `data_dir` and write the run to `out_dir`.
 
     `client` is an Ollama client (or anything with the same `chat`); with no
     client, bills that need evidence become `model_unavailable` exceptions.
+    `replay` reads the model's earlier readings from the cache in
+    `artifacts_dir` and never calls a model, so a committed run can be rebuilt
+    exactly by anyone; a reading missing from the cache is a `not_cached`
+    exception.
     """
     dataset = load_dataset(data_dir)
     out_dir = Path(out_dir)
@@ -249,7 +254,7 @@ def run_payment_run(data_dir: Path, out_dir: Path, artifacts_dir: Path, client=N
         decision = row = exception = None
         used_model = False
         if needs_evidence(context, state):
-            if client is None:
+            if client is None and not replay:
                 exception = _exception(bill.bill_id, "model_unavailable",
                                        "correspondence or documents need reading and no model is configured")
             else:

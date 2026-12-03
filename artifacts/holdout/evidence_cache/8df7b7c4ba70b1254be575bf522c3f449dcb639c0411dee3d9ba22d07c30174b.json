@@ -1,0 +1,1 @@
+[{"amount": "99123.72", "claim_id": "9b321171b47725a375d5b7f6", "confidence": "high", "currency": "INR", "entity_id": "ent_098", "fact_type": "amount", "operation": "confirm", "scope": "event", "source_refs": [{"excerpt": "NET AMOUNT PAYABLE Rs 99,123.72/- Due date 16/12/2026", "id": "doc_098_1", "kind": "document"}], "target_txn_ids": ["txn_098_079"]}]

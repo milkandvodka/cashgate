@@ -1,0 +1,1 @@
+[{"amount": "208385.64", "claim_id": "ac04d6b2ce5a02cf4ffc0ab9", "confidence": "high", "currency": "INR", "entity_id": "ent_055", "fact_type": "amount", "operation": "confirm", "scope": "event", "source_refs": [{"excerpt": "Invoice total INR 2,08,385.64; Amount payable INR 2,08,385.64", "id": "doc_055_1", "kind": "document", "locator": null}], "target_txn_ids": ["txn_055_079"]}]

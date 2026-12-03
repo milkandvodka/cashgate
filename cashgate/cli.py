@@ -81,6 +81,8 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--out", type=Path, default=REPO_ROOT / "out")
     run.add_argument("--artifacts", type=Path, default=REPO_ROOT / "artifacts")
     run.add_argument("--offline", action="store_true", help="Never call the model")
+    run.add_argument("--replay", action="store_true",
+                     help="Use only the model readings cached in --artifacts; never call the model")
 
     score = commands.add_parser("evaluate", help="Score a run against the answer key; write report.md")
     score.add_argument("--data", type=Path, default=REPO_ROOT / "data")
@@ -116,8 +118,8 @@ def main(argv: list[str] | None = None) -> int:
             result = generate(args.seed, args.bills, args.data, args.truth, args.phrasing)
         elif args.command == "run":
             from .pipeline import run_payment_run
-            client = None if args.offline else model_client()
-            result = run_payment_run(args.data, args.out, args.artifacts, client=client)
+            client = None if args.offline or args.replay else model_client()
+            result = run_payment_run(args.data, args.out, args.artifacts, client=client, replay=args.replay)
         elif args.command == "evaluate":
             from .evaluation import evaluate, write_report
             result = evaluate(args.data, args.truth, args.out, args.artifacts / "usage.jsonl")

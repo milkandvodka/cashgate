@@ -5,6 +5,7 @@
 | Bills in the run | 120 |
 | Decision match rate (all six fields exact) | **100.0%** (112/112; 95% CI 96.7-100.0%) |
 | Payments that would breach the reserve under the true ledger | **0** |
+| Approved plans that would not finish by the due date | 0 |
 | Exceptions caught (recall) | 100.0% (8/8) |
 | Exceptions that were really exceptions (precision) | 100.0% (8/8) |
 | Unresolvable bills decided anyway | 0 |

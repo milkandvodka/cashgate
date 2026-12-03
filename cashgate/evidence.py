@@ -1299,6 +1299,8 @@ def _extract_pass(bundle: BillContext, client, usage: Path) -> tuple[EvidenceCla
     key = _cache_key(payload, documents)
     artifacts_dir = Path(usage)
     stored = _cached(artifacts_dir, key)
+    if stored is None and client is None:
+        raise ExtractionError("not_cached", "No cached model reading for this evidence; replay needs one.")
     if stored is None:
         message = {
             "role": "user",

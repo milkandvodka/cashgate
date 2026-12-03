@@ -1,0 +1,1 @@
+[{"amount": "199610.62", "claim_id": "b36a78885568d36e80db898b", "confidence": "high", "currency": "INR", "entity_id": "ent_036", "fact_type": "amount", "operation": "confirm", "scope": "event", "source_refs": [{"excerpt": "Balance due INR 1,99,610.62", "id": "doc_036_1", "kind": "document", "locator": null}], "target_txn_ids": ["txn_036_073"]}]

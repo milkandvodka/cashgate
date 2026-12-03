@@ -9,6 +9,7 @@
   "exception_precision": 1.0,
   "exception_recall": 1.0,
   "unsafe_payments": 0,
+  "plans_finishing_after_due_date": 0,
   "decided_but_unresolvable": 0,
   "model_cost_usd": "0.1779"
  },
