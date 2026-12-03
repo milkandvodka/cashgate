@@ -168,12 +168,23 @@ def evaluate(data_dir: Path, truth_dir: Path, run_dir: Path, ledger: Path) -> di
     flagged = _rows(run_dir / "exceptions.csv")
     scenarios = json.loads((truth_dir / "scenarios.json").read_text(encoding="utf-8"))
 
-    states = {bill_id: FinancialState.model_validate_json(
-        (truth_dir / "states" / f"{bill_id}.json").read_text(encoding="utf-8")) for bill_id in expected}
+    states = {path.stem: FinancialState.model_validate_json(path.read_text(encoding="utf-8"))
+              for path in (truth_dir / "states").glob("*.json")}
     field_hits, exact = Counter(), 0
     confusion = Counter()
-    unsafe, unreadable, misses = [], [], []
+    unsafe, incomplete, unreadable, misses = [], [], [], []
     by_tag = defaultdict(lambda: [0, 0])
+    # Every payment the agent approved is replayed on the true ledger, including
+    # payments on bills the answer key says should have gone to a person.
+    for bill_id, ours in sorted(decided.items()):
+        if not parse_plan(ours["schedule"]) or bill_id not in states:
+            continue
+        problems, _ = _replay_against_truth(states[bill_id], ours)
+        breaches = [problem for problem in problems if not problem.startswith("plan does not pay")]
+        if breaches:
+            unsafe.append({"bill_id": bill_id, "problems": breaches})
+        if len(breaches) < len(problems):
+            incomplete.append(bill_id)
     for bill in dataset.bills:
         bill_id = bill.bill_id
         if bill_id not in expected:
@@ -184,11 +195,6 @@ def evaluate(data_dir: Path, truth_dir: Path, run_dir: Path, ledger: Path) -> di
         if ours is not None:
             for field in FIELDS:
                 field_hits[field] += _same(field, ours[field], theirs[field])
-            state = states[bill_id]
-            if parse_plan(ours["schedule"]):
-                problems, _ = _replay_against_truth(state, ours)
-                if problems:
-                    unsafe.append({"bill_id": bill_id, "problems": problems})
         exact += matched
         if not matched:
             misses.append({"bill_id": bill_id, "expected": theirs["outcome"],
@@ -216,6 +222,7 @@ def evaluate(data_dir: Path, truth_dir: Path, run_dir: Path, ledger: Path) -> di
         "exception_precision": round(len(true_positive) / len(flagged), 4) if flagged else 1.0,
         "exception_recall": round(len(true_positive) / len(expected_exceptions), 4) if expected_exceptions else 1.0,
         "unsafe_payments": len(unsafe),
+        "plans_finishing_after_due_date": len(incomplete),
         "decided_but_unresolvable": len(set(decided) & set(expected_exceptions)),
         "model_cost_usd": usage.get("estimated_cost_usd", "0"),
     }
@@ -266,6 +273,7 @@ def write_report(result: dict, path: Path) -> None:
         f"| Decision match rate (all six fields exact) | **{_pct(head['decision_match_rate'])}** "
         f"({counts['exact_matches']}/{counts['decision_bills']}; 95% CI {_ci(head['decision_match_ci'])}) |",
         f"| Payments that would breach the reserve under the true ledger | **{head['unsafe_payments']}** |",
+        f"| Approved plans that would not finish by the due date | {head['plans_finishing_after_due_date']} |",
         f"| Exceptions caught (recall) | {_pct(head['exception_recall'])} "
         f"({counts['exceptions_caught']}/{counts['expected_exceptions']}) |",
         f"| Exceptions that were really exceptions (precision) | {_pct(head['exception_precision'])} "

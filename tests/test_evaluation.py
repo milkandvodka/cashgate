@@ -65,6 +65,18 @@ class EvaluationTest(unittest.TestCase):
         self.assertEqual([item["bill_id"] for item in result["unsafe"]], [held["bill_id"]])
         self.assertLess(result["headline"]["decision_match_rate"], 1.0)
 
+    def test_a_decided_exception_bill_is_replayed_on_the_truth(self):
+        missed, *kept = self.expected_exceptions
+        bill = next(item for item in read(self.data / "bills.csv") if item["bill_id"] == missed["bill_id"])
+        entity = next(item for item in read(self.data / "entities.csv") if item["entity_id"] == bill["entity_id"])
+        reckless = dict(self.expected[0]) | {
+            "bill_id": missed["bill_id"], "outcome": "pay_now", "payment_method": "full_payment",
+            "schedule": f"{bill['run_date']}:{Decimal(entity['cash_balance']) * 2}",
+            "earliest_full_payment_date": bill["run_date"], "cost_cuts": "none"}
+        result = self.score(self.run_dir(self.expected + [reckless], kept))
+        self.assertIn(missed["bill_id"], [item["bill_id"] for item in result["unsafe"]])
+        self.assertEqual(result["headline"]["unsafe_payments"], 1)
+
     def test_exception_precision_recall(self):
         missed, *kept = self.expected_exceptions
         wrongly_flagged = self.expected[0]

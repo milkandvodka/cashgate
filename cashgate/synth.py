@@ -152,6 +152,9 @@ class _Business:
         self.flows: dict[str, dict] = {}
         self.tags: list[str] = []
         self.used_vendors: set[str] = set()
+        # Facts only the truth knows (an exception bill's real dates), added to
+        # the answer key's state after the bill is sized, never to the data.
+        self.hidden: list[tuple[str, date, Decimal, str]] = []
 
     # --- record helpers ---------------------------------------------------
 
@@ -287,6 +290,10 @@ class _Business:
         balance = self.profile.cash_reserve + share(0.1, 1.4, 1000)
         self.profile = self.profile.model_copy(update={"cash_balance": balance})
         self.bill_under_review()
+        if self.hidden:
+            for flow_id, when, amount, description in self.hidden:
+                self.flows[flow_id] = {"date": when, "amount": amount, "description": description}
+            self.state = self.truth_state(self.bill, self.terms)
 
     def noise(self, crm_stream: dict) -> None:
         rng = self.rng
@@ -512,6 +519,8 @@ class _Business:
         amount = _rupees(self.monthly_inflow * Decimal(str(self.rng.uniform(0.03, 0.08))))
         self.txn(description="Contractor payout batch - awaiting value date", category="contractor_payout",
                  amount=amount, txn_date=self.run_date - timedelta(days=2), status="pending")
+        self.hidden.append(("hidden:contractor_payout", self.run_date + timedelta(days=10), amount,
+                            "Contractor payout batch (true value date)"))
         self.tags.append("exception:no_value_date")
 
     def scenario_irregular_stream(self) -> None:
@@ -523,11 +532,16 @@ class _Business:
             days = {(self.run_date - timedelta(days=offset)).day for offset in offsets}
             if len(set(gaps)) == len(gaps) and len(days) == len(offsets):
                 break
+        paid = []
         for offset in offsets:
             when = self.run_date - timedelta(days=offset)
+            paid.append(_rupees(self.monthly_inflow * Decimal(str(self.rng.uniform(0.01, 0.03)))))
             self.txn(description="Freelance designer payout", category="freelance_design",
-                     amount=_rupees(self.monthly_inflow * Decimal(str(self.rng.uniform(0.01, 0.03)))),
-                     txn_date=when, settlement_date=when)
+                     amount=paid[-1], txn_date=when, settlement_date=when)
+        typical = _rupees(sum(paid) / len(paid))
+        for number, days in enumerate((12, 40), start=1):
+            self.hidden.append((f"hidden:freelance_{number}", self.run_date + timedelta(days=days), typical,
+                                "Freelance designer payout (true future payout)"))
         self.tags.append("exception:irregular_stream")
 
     # --- the bill and the truth ------------------------------------------------
@@ -554,8 +568,9 @@ class _Business:
             streams.append(RecurringStream(**(common | {"active_from": effective, "certainty": "confirmed"}),
                                            amount=revised, active_until=None, amount_basis="confirmed"))
         flows = tuple(
-            CashFlow(flow_id=f"event:{txn_id}", entity_id=self.entity_id, date=item["date"],
-                     direction="debit", amount=item["amount"], kind="ordinary", source_txn_ids=(txn_id,),
+            CashFlow(flow_id=txn_id if txn_id.startswith("hidden:") else f"event:{txn_id}",
+                     entity_id=self.entity_id, date=item["date"], direction="debit", amount=item["amount"],
+                     kind="ordinary", source_txn_ids=() if txn_id.startswith("hidden:") else (txn_id,),
                      claim_ids=(), stream_id=None, cycle_key=None, description=item["description"])
             for txn_id, item in self.flows.items()
             if self.run_date < item["date"] <= self.horizon_end)
@@ -720,14 +735,16 @@ def generate(seed: int, bills: int, data_dir: Path, truth_dir: Path, phrasing: s
             tables["documents.csv"].append(row)
             (data_dir / DOCUMENT_DIR / f"{row['document_id']}.png").write_bytes(png)
         scenarios[business.bill_id] = business.tags
+        # Every bill keeps its true state, so any payment the agent approves can be
+        # replayed on the truth, including on bills it should have sent to a person.
+        (truth_dir / "states" / f"{business.bill_id}.json").write_text(
+            business.state.model_dump_json(indent=1) + "\n", encoding="utf-8", newline="\n")
         reasons = [EXPECTED_REASON[kind] for kind in kinds if kind in EXPECTED_REASON]
         if reasons:
             expected_exceptions.append({"bill_id": business.bill_id, "reason_code": "|".join(sorted(reasons)),
                                         "detail": "expected exception", "source_ids": ""})
             continue
         expected.append(output_row(choose_decision(business.state)))
-        (truth_dir / "states" / f"{business.bill_id}.json").write_text(
-            business.state.model_dump_json(indent=1) + "\n", encoding="utf-8", newline="\n")
     tables["fx_rates.csv"] = [{"rate_date": when.isoformat(), "from_currency": "USD", "to_currency": "INR",
                                "rate": str(rate)} for when, rate in sorted(fx.items())]
     for name, rows in tables.items():

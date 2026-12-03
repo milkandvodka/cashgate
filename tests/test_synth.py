@@ -95,6 +95,15 @@ class GeneratorTest(unittest.TestCase):
                 result = forecast(state, decision.schedule, decision.cost_cuts)
                 self.assertTrue(result.safe and result.completed, bill_id)
 
+    def test_every_bill_has_a_true_state_including_exceptions(self):
+        states = {path.stem for path in (self.truth / "states").glob("*.json")}
+        self.assertEqual(states, set(self.expected) | set(self.expected_exceptions))
+        # The exception bills' hidden facts are in the truth, never in the data.
+        for bill_id in self.expected_exceptions:
+            state = FinancialState.model_validate_json(
+                (self.truth / "states" / f"{bill_id}.json").read_text(encoding="utf-8"))
+            self.assertTrue(any(flow.flow_id.startswith("hidden:") for flow in state.explicit_flows), bill_id)
+
     def test_every_llm_scenario_kind_appears(self):
         tags = {tag for values in self.scenarios.values() for tag in values}
         for kind in ("llm:scanned_invoice", "llm:revised_amount", "llm:new_value_date",
