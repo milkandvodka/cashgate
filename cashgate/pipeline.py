@@ -275,7 +275,7 @@ def run_payment_run(data_dir: Path, out_dir: Path, artifacts_dir: Path, client=N
     _write_csv(out_dir / "payment_run.csv", OUTPUT_COLUMNS, decided)
     _write_csv(out_dir / "exceptions.csv", EXCEPTION_COLUMNS, exceptions)
     partial = out_dir / "decision_ledger.jsonl.partial"
-    partial.write_text("".join(_canonical(entry) + "\n" for entry in ledger), encoding="utf-8")
+    partial.write_text("".join(_canonical(entry) + "\n" for entry in ledger), encoding="utf-8", newline="\n")
     partial.replace(out_dir / "decision_ledger.jsonl")
     return {
         "bills": len(dataset.bills), "decided": len(decided), "exceptions": len(exceptions),

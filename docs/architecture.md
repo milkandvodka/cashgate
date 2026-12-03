@@ -122,7 +122,15 @@ means `hold`. The rationale is written from the verified plan, not generated.
   detail and the `source_ids` involved. A provider failure on one bill makes that
   bill an exception; the rest of the run continues.
 - `audit/<bill_id>.json`: the claims accepted, issues raised, recurring costs and
-  one-off flows used, the baseline and chosen-plan low points.
+  one-off flows used, the baseline and chosen-plan low points, and the daily low
+  balance for 91 days before and after the plan.
+- `decision_ledger.jsonl`: one append-only entry per bill holding the published
+  row (or exception), the SHA-256 of its audit file and the hash of the entry
+  before it. `python -m cashgate verify` recomputes the chain and checks every
+  published row and audit file against it; any edit breaks it.
+- `python -m cashgate console` turns a run into one self-contained HTML page with
+  the data embedded as JSON (every `<` escaped, every string HTML-escaped before
+  it is rendered). The hosted console in `docs/` is built this way.
 
 ## 7. Evaluation (`cashgate/evaluation.py`, `cashgate/synth.py`)
 
@@ -133,9 +141,18 @@ rate isolates how well the agent reconstructs reality from the mess. The policy
 itself is pinned by the unit tests.
 
 The report scores: approved payments replayed against the **true** ledger (any
-reserve breach is counted as unsafe), exact six-field decision match, per-field
-match, exception precision and recall, match rate per kind of mess, and model
-cost from the metered ledger (`artifacts/usage.jsonl`).
+reserve breach is counted as unsafe), exact six-field decision match with a 95%
+Wilson interval, per-field match, exception precision and recall, match rate per
+kind of mess, and model cost from the metered ledger (`artifacts/usage.jsonl`).
+
+It also decides the same bills three simpler ways and replays each on the true
+ledger: pay every bill in full on its due date; pay in full today if today's
+balance stays above the reserve; and cashgate's own rules on the bank ledger
+alone, with no model. The comparison separates what the rules buy (safety) from
+what reading the evidence buys (coverage and correctness).
+
+The prompt was tuned on the development batch (seed 2026). The held-out batch
+(seed 4242) was generated after the prompt and code were frozen and run once.
 
 ## 8. Model and cost
 

@@ -73,6 +73,8 @@ def main(argv: list[str] | None = None) -> int:
     gen.add_argument("--bills", type=int, default=120)
     gen.add_argument("--data", type=Path, default=REPO_ROOT / "data")
     gen.add_argument("--truth", type=Path, default=REPO_ROOT / "truth")
+    gen.add_argument("--phrasing", choices=("dev", "holdout"), default="dev",
+                     help="holdout: message and invoice wording the prompt was never tuned on")
 
     run = commands.add_parser("run", help="Decide every bill; write payment_run.csv, exceptions.csv, audit/")
     run.add_argument("--data", type=Path, default=REPO_ROOT / "data")
@@ -111,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "generate":
             from .synth import generate
-            result = generate(args.seed, args.bills, args.data, args.truth)
+            result = generate(args.seed, args.bills, args.data, args.truth, args.phrasing)
         elif args.command == "run":
             from .pipeline import run_payment_run
             client = None if args.offline else model_client()
@@ -121,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
             result = evaluate(args.data, args.truth, args.out, args.artifacts / "usage.jsonl")
             write_report(result, args.out / "report.md")
             (args.out / "report.json").write_text(json.dumps(result, indent=1, default=str) + "\n",
-                                                  encoding="utf-8")
+                                                  encoding="utf-8", newline="\n")
             result = {"report": str(args.out / "report.md"), "headline": result["headline"]}
         elif args.command == "console":
             from .console import build_console

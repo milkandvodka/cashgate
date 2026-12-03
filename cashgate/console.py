@@ -78,5 +78,6 @@ def build_console(data_dir: Path, out_dir: Path, target: Path, repo_url: str = "
     # close the script element.
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(TEMPLATE.read_text(encoding="utf-8").replace("__RUN_DATA__", data), encoding="utf-8")
+    target.write_text(TEMPLATE.read_text(encoding="utf-8").replace("__RUN_DATA__", data),
+                      encoding="utf-8", newline="\n")
     return target

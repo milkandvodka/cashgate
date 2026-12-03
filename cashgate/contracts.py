@@ -14,6 +14,7 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
+    PlainSerializer,
     model_validator,
 )
 
@@ -105,7 +106,10 @@ OptionalDate = Annotated[ISODate | None, BeforeValidator(_optional)]
 OptionalMoney = Annotated[PositiveMoney | None, BeforeValidator(_optional)]
 OptionalFloor = Annotated[NonnegativeMoney | None, BeforeValidator(_optional)]
 OptionalInt = Annotated[PositiveInt | None, BeforeValidator(_optional)]
-TextSet = Annotated[frozenset[Text], BeforeValidator(_pipe_set)]
+# Sets serialise sorted: frozenset order depends on the process's hash seed, and
+# written state must be byte-identical on every machine.
+SortedSet = PlainSerializer(sorted, return_type=list, when_used="json")
+TextSet = Annotated[frozenset[Text], BeforeValidator(_pipe_set), SortedSet]
 
 Currency = Literal["INR", "ZAR", "IDR", "USD", "EUR"]
 PaymentMethod = Literal["full_payment", "partial_payment", "installments", "deferred", "no_payment"]
@@ -149,7 +153,7 @@ class EntityProfile(Record):
     protected_categories: TextSet
     reducible_categories: TextSet
     pausable_categories: TextSet
-    approved_methods: Annotated[frozenset[AcceptedMethod], BeforeValidator(_pipe_set), Field(min_length=1)]
+    approved_methods: Annotated[frozenset[AcceptedMethod], BeforeValidator(_pipe_set), Field(min_length=1), SortedSet]
     max_installments: OptionalInt
 
     @model_validator(mode="after")

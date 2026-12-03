@@ -324,4 +324,4 @@ def write_report(result: dict, path: Path) -> None:
                   f"Model `{', '.join(usage['models'])}` on Ollama Cloud: {usage['calls']} calls "
                   f"({usage['failed']} failed), {usage['input_tokens']:,} input and {usage['output_tokens']:,} "
                   f"output tokens, estimated USD {usage['estimated_cost_usd']} at the standard rate."]
-    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
