@@ -322,6 +322,8 @@ CLAIM_DIRECTION = {"income_change": "credit", "obligation": "debit"}
 # Claim facts that restate a supplied event, in application order.
 EVENT_FACTS = ("status", "duplicate", "settlement_date", "amount", "receipt_amount")
 EPOCH = datetime.min.replace(tzinfo=timezone.utc)
+# A claim must rest on at least one of these: correspondence or a scanned document.
+EVIDENCE_KINDS = frozenset({"message", "document"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -409,6 +411,10 @@ def _validate_claims(bundle: BillContext, claims):
             reason = "claim targets an event outside this bill bundle"
         elif any(ref.id not in sources[ref.kind] for ref in claim.source_refs):
             reason = "claim cites a source record outside this bill bundle"
+        elif not any(ref.kind in EVIDENCE_KINDS for ref in claim.source_refs):
+            # A fact that cites only the ledger row it changes has no evidence
+            # behind it: it could only have been invented.
+            reason = "claim cites no correspondence or scanned document"
         elif claim.observed_at is not None and claim.observed_at.date() > bundle.bill.run_date:
             reason = "claim was observed after the bill date"
         else:
@@ -832,6 +838,48 @@ def _rewrite(stream: RecurringStream, claim: EvidenceClaim, home: str, rates: di
     return [_replace(stream, active_until=start - timedelta(days=1)), confirmed], []
 
 
+def _protected_issue(claim: EvidenceClaim, category: str) -> StateIssue:
+    return _issue(
+        "protected_cost_change",
+        f"evidence would cancel, lower or postpone the protected {category.replace('_', ' ')} cost; "
+        "a person must confirm it before it is used",
+        (claim.claim_id,), True)
+
+
+def _shrinks_stream(stream: RecurringStream, claim: EvidenceClaim, home: str, rates: dict) -> bool:
+    """True when a claim would end or lower a recurring cost."""
+    if claim.operation == "cancel":
+        return True
+    if claim.amount is None:
+        return False
+    amount, _ = _convert(claim.amount, claim.currency, home, claim.effective_from or stream.active_from, rates)
+    return amount is not None and amount < stream.amount
+
+
+def _guard_protected_events(chosen: dict, events: dict, profile: EntityProfile):
+    """Evidence may make a protected debit bigger or sooner, never smaller, later
+    or gone. Payroll, rent and taxes are where a forged email would do the most
+    harm, so such a change waits for a person instead of being applied."""
+    kept, issues = {}, []
+    for key, claim in chosen.items():
+        event = events.get(key[1]) if key[0] == "event" else None
+        if event is None or event.direction != "debit" or event.category not in profile.protected_categories:
+            kept[key] = claim
+            continue
+        fact = key[2]
+        shrinks = (
+            (fact in {"status", "duplicate"} and (claim.operation == "cancel" or claim.status in NO_CASH_STATUS))
+            or (fact == "settlement_date" and claim.settlement_date is not None
+                and event.settlement_date is not None and claim.settlement_date > event.settlement_date)
+            or (fact in {"amount", "receipt_amount"} and claim.amount is not None and event.amount is not None
+                and claim.currency == event.currency and claim.amount < event.amount))
+        if shrinks:
+            issues.append(_protected_issue(claim, event.category))
+        else:
+            kept[key] = claim
+    return kept, issues
+
+
 def _apply_stream_claims(streams, chosen: dict, home: str, rates: dict):
     """Rewrite matched streams; unmatched claims become projected facts."""
     issues: list[StateIssue] = []
@@ -849,6 +897,10 @@ def _apply_stream_claims(streams, chosen: dict, home: str, rates: dict):
                 rewritten.append(stream)
                 continue
             matched = True
+            if stream.protected and _shrinks_stream(stream, claim, home, rates):
+                rewritten.append(stream)
+                issues.append(_protected_issue(claim, stream.category))
+                continue
             replacement, extra = _rewrite(stream, claim, home, rates)
             rewritten.extend(replacement)
             issues.extend(extra)
@@ -991,6 +1043,8 @@ def build_state(bundle: BillContext, claims=()) -> FinancialState:
     issues += conflicts
     profile = bundle.profile
     issues += _ignore_policy_changes(chosen)
+    chosen, guarded = _guard_protected_events(chosen, events, profile)
+    issues += guarded
 
     resolved = tuple(_resolve_event(row, chosen, home, rates) for row in bundle.events)
     flows, flow_issues = _explicit_flows(resolved, bill, horizon_end)
@@ -1023,11 +1077,10 @@ def build_state(bundle: BillContext, claims=()) -> FinancialState:
 
 
 def needs_evidence(bundle: BillContext, state: FinancialState) -> bool:
-    """Ask the model to read evidence only when there is unstructured evidence to
-    read, or when the structured ledger alone left a material fact unresolved."""
-    if bundle.messages or bundle.documents:
-        return True
-    return any(issue.blocking for issue in state.issues)
+    """Ask the model only when there is correspondence or a scanned document to
+    read. A ledger gap with nothing to read stays a gap: the bill becomes an
+    exception instead of inviting the model to fill it in."""
+    return bool(bundle.messages or bundle.documents)
 
 
 # ---------------------------------------------------------------------------

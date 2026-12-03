@@ -984,11 +984,21 @@ class EvidencePolicyTests(unittest.TestCase):
         context = bundle(messages=())
         self.assertFalse(evidence.needs_evidence(context, evidence.build_state(context)))
 
-    def test_blocked_state_needs_evidence_even_without_correspondence(self):
+    def test_blocked_state_without_evidence_does_not_ask_the_model(self):
+        # With nothing to read, any fact the model returned could only be invented.
         context = bundle([event("open", status="pending", settlement_date="")], messages=())
         result = evidence.build_state(context)
         self.assertTrue(any(issue.blocking for issue in result.issues))
-        self.assertTrue(evidence.needs_evidence(context, result))
+        self.assertFalse(evidence.needs_evidence(context, result))
+
+    def test_claim_citing_only_ledger_rows_is_rejected(self):
+        invented = claim(scope="event", fact_type="settlement_date", operation="confirm",
+                         target_txn_ids=("open",), settlement_date="2026-03-20",
+                         source_refs=[{"kind": "event", "id": "open", "excerpt": "pending debit"}])
+        result = state([event("open", status="pending", settlement_date="")], claims=(invented,))
+        self.assertEqual(result.accepted_claims, ())
+        self.assertIn("unresolved_settlement_date", codes(result, blocking=True))
+        self.assertIn("claim_rejected", codes(result, blocking=False))
 
     def test_model_constant(self):
         self.assertEqual(evidence.MODEL, "deepseek-v4.1-flash")
@@ -1455,3 +1465,48 @@ class ConfirmationFirstTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProtectedCostTests(unittest.TestCase):
+    """Evidence may make a protected cost bigger or sooner, never smaller, later or gone."""
+
+    RENT = ("2025-11-05", "2025-12-05", "2026-01-05", "2026-02-05")
+
+    def rent(self, **overrides):
+        return series("rent", self.RENT, category="rent", description="Office rent",
+                      amount="900.00", **overrides)
+
+    def stream_claim(self, **overrides):
+        return claim(scope="stream", fact_type="obligation", target_txn_ids=("rent_3",),
+                     currency="USD", **overrides)
+
+    def rent_stream(self, result):
+        return [item for item in result.streams if item.category == "rent"]
+
+    def test_evidence_cannot_cancel_a_protected_cost(self):
+        result = state(self.rent(), claims=(self.stream_claim(operation="cancel", effective_from="2026-03-15"),))
+        self.assertIn("protected_cost_change", codes(result, blocking=True))
+        [rent] = self.rent_stream(result)
+        self.assertIsNone(rent.active_until)
+
+    def test_evidence_cannot_lower_a_protected_cost(self):
+        result = state(self.rent(), claims=(self.stream_claim(operation="amend", amount="100.00",
+                                                              effective_from="2026-04-01"),))
+        self.assertIn("protected_cost_change", codes(result, blocking=True))
+        self.assertEqual([item.amount for item in self.rent_stream(result)], [Decimal("900.00")])
+
+    def test_a_protected_cost_increase_still_applies(self):
+        result = state(self.rent(), claims=(self.stream_claim(operation="amend", amount="990.00",
+                                                              effective_from="2026-04-05"),))
+        self.assertNotIn("protected_cost_change", codes(result))
+        self.assertEqual(sorted(item.amount for item in self.rent_stream(result)),
+                         [Decimal("900.00"), Decimal("990.00")])
+
+    def test_evidence_cannot_cancel_or_postpone_a_protected_pending_debit(self):
+        pending = event("rent_due", category="rent", status="pending", amount="900.00",
+                        txn_date="2026-03-08", settlement_date="2026-03-15")
+        for fact in (dict(fact_type="status", operation="cancel", status="cancelled"),
+                     dict(fact_type="settlement_date", operation="delay", settlement_date="2026-05-30"),
+                     dict(fact_type="amount", operation="amend", amount="10.00", currency="USD")):
+            result = state([pending], claims=(claim(scope="event", target_txn_ids=("rent_due",), **fact),))
+            self.assertIn("protected_cost_change", codes(result, blocking=True), fact)

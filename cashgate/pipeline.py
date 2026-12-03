@@ -195,13 +195,20 @@ def verify_run(out_dir: Path) -> dict:
     against its ledger entry, and every audit file against its recorded hash."""
     out_dir = Path(out_dir)
     lines = (out_dir / "decision_ledger.jsonl").read_text(encoding="utf-8").splitlines()
-    rows = {}
-    for name in ("payment_run.csv", "exceptions.csv"):
-        with (out_dir / name).open(encoding="utf-8", newline="") as stream:
-            rows |= {row["bill_id"]: row for row in csv.DictReader(stream)}
 
     def fail(problem: str) -> dict:
-        return {"ok": False, "entries": len(lines), "problem": problem}
+        return {"ok": False, "entries": len(lines), "problem": problem, "head": None}
+
+    # Each file on its own: a decision may only be published in payment_run.csv,
+    # an exception only in exceptions.csv, and no bill may appear twice.
+    published: dict[str, dict[str, dict]] = {}
+    for kind, name in (("decision", "payment_run.csv"), ("exception", "exceptions.csv")):
+        published[kind] = {}
+        with (out_dir / name).open(encoding="utf-8", newline="") as stream:
+            for row in csv.DictReader(stream):
+                if row["bill_id"] in published[kind]:
+                    return fail(f"{row['bill_id']} appears more than once in {name}")
+                published[kind][row["bill_id"]] = row
 
     previous = GENESIS
     for number, line in enumerate(lines, start=1):
@@ -209,15 +216,18 @@ def verify_run(out_dir: Path) -> dict:
         if entry.get("prev") != previous or entry.get("hash") != _digest(entry):
             return fail(f"entry {number} ({entry.get('bill_id')}) does not match the hash chain")
         previous = entry["hash"]
-        bill_id = entry["bill_id"]
-        if rows.pop(bill_id, None) != entry["record"]:
-            return fail(f"published row for {bill_id} differs from ledger entry {number}")
+        bill_id, kind = entry["bill_id"], entry["kind"]
+        if published.get(kind, {}).pop(bill_id, None) != entry["record"]:
+            return fail(f"published {kind} for {bill_id} differs from ledger entry {number}")
         audit = out_dir / "audit" / f"{bill_id}.json"
         if not audit.is_file() or hashlib.sha256(audit.read_bytes()).hexdigest() != entry["audit_sha256"]:
             return fail(f"audit file for {bill_id} differs from ledger entry {number}")
-    if rows:
-        return fail(f"rows with no ledger entry: {', '.join(sorted(rows))}")
-    return {"ok": True, "entries": len(lines), "problem": None}
+    strays = sorted(bill_id for rows in published.values() for bill_id in rows)
+    if strays:
+        return fail(f"published rows with no matching ledger entry: {', '.join(strays)}")
+    # The head pins the whole chain: anyone holding it (the git commit, the
+    # report) can tell if entries were dropped from the end.
+    return {"ok": True, "entries": len(lines), "problem": None, "head": previous}
 
 
 def run_payment_run(data_dir: Path, out_dir: Path, artifacts_dir: Path, client=None) -> dict:

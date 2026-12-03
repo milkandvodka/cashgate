@@ -75,7 +75,7 @@ class PipelineTest(unittest.TestCase):
         write_dataset(self.data, tables)
         client = FakeClient()
         run_payment_run(self.data, self.out, self.artifacts, client=client)
-        self.assertEqual(client.calls, 1)
+        self.assertEqual(client.calls, 0)  # nothing to read, so the model is never asked
         self.assertEqual(read_csv(self.out / "payment_run.csv"), [])
         [row] = read_csv(self.out / "exceptions.csv")
         self.assertEqual(list(row), list(EXCEPTION_COLUMNS))
@@ -125,7 +125,8 @@ class PipelineTest(unittest.TestCase):
         run_payment_run(self.data, self.out, self.artifacts, client=None)
         lines = (self.out / "decision_ledger.jsonl").read_text(encoding="utf-8").splitlines()
         self.assertEqual([json.loads(line)["bill_id"] for line in lines], ["bill_1", "bill_2"])
-        self.assertEqual(verify_run(self.out), {"ok": True, "entries": 2, "problem": None})
+        result = verify_run(self.out)
+        self.assertEqual((result["ok"], result["entries"], result["problem"]), (True, 2, None))
 
     def test_edited_payment_row_is_detected(self):
         write_dataset(self.data)
@@ -154,6 +155,34 @@ class PipelineTest(unittest.TestCase):
         path = self.out / "audit" / "bill_1.json"
         path.write_text(path.read_text(encoding="utf-8").replace("pay_now", "pay_later"), encoding="utf-8")
         self.assertIn("audit", verify_run(self.out)["problem"])
+
+    def test_forged_duplicate_payment_row_is_detected(self):
+        write_dataset(self.data)
+        run_payment_run(self.data, self.out, self.artifacts, client=None)
+        path = self.out / "payment_run.csv"
+        header, row = path.read_text(encoding="utf-8").splitlines()
+        forged = row.replace("pay_now", "pay_now", 1).replace("bill_1,", "bill_1,", 1)
+        path.write_text("\n".join([header, forged.replace(row.split(",")[1], "1.00", 1), row]) + "\n",
+                        encoding="utf-8")
+        result = verify_run(self.out)
+        self.assertFalse(result["ok"])
+        self.assertIn("more than once", result["problem"])
+
+    def test_payment_row_for_an_exception_bill_is_detected(self):
+        write_dataset(self.data, with_second_bill(base_tables()))
+        run_payment_run(self.data, self.out, self.artifacts, client=None)
+        path = self.out / "payment_run.csv"
+        header, row = path.read_text(encoding="utf-8").splitlines()
+        path.write_text("\n".join([header, row, row.replace("bill_1", "bill_2")]) + "\n", encoding="utf-8")
+        result = verify_run(self.out)
+        self.assertFalse(result["ok"])
+        self.assertIn("bill_2", result["problem"])
+
+    def test_verify_reports_the_chain_head(self):
+        write_dataset(self.data)
+        run_payment_run(self.data, self.out, self.artifacts, client=None)
+        last = json.loads((self.out / "decision_ledger.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual(verify_run(self.out)["head"], last["hash"])
 
     def test_cli_verify_exit_code_follows_the_chain(self):
         write_dataset(self.data)
