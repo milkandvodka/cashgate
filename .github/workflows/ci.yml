@@ -30,7 +30,7 @@ jobs:
       - name: The answer keys rebuild exactly from their seeds
         run: |
           uv run python -m cashgate generate --seed 2026 --data /tmp/dev/data --truth /tmp/dev/truth
-          uv run python -m cashgate generate --seed 4242 --data /tmp/holdout/data --truth /tmp/holdout/truth
+          uv run python -m cashgate generate --seed 4242 --phrasing holdout --data /tmp/holdout/data --truth /tmp/holdout/truth
           diff -r /tmp/dev/truth truth
           diff -r /tmp/holdout/truth holdout/truth
           diff -r --exclude=documents /tmp/dev/data data
