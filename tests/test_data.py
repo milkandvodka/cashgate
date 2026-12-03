@@ -59,5 +59,17 @@ class LoaderTest(unittest.TestCase):
         self.assertEqual([row.message_id for row in context.messages], ["msg_past"])
 
 
+
+
+class SafeIdentifierTest(unittest.TestCase):
+    def test_bill_id_must_be_a_safe_file_name(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tables = base_tables()
+            tables["bills.csv"][0]["bill_id"] = "../../escape"
+            tables["payment_terms.csv"][0]["bill_id"] = "../../escape"
+            with self.assertRaisesRegex(DataValidationError, "bill_id"):
+                load_dataset(write_dataset(Path(folder) / "data", tables))
+
+
 if __name__ == "__main__":
     unittest.main()

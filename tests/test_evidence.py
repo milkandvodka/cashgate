@@ -350,7 +350,7 @@ class ClaimAdmissionTests(unittest.TestCase):
 
 
 class ClaimPrecedenceTests(unittest.TestCase):
-    """Organizer precedence: amendment, newer same source, settled, then safer."""
+    """Conflict precedence: amendment, newer same source, settled, then safer."""
 
     def event_claims(self, *variants):
         rows = [event("event_a", status="pending", txn_date="2026-04-01",
@@ -1463,8 +1463,6 @@ class ConfirmationFirstTests(unittest.TestCase):
             (date(2026, 5, 1), Decimal("9000.00")),
         ])
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ProtectedCostTests(unittest.TestCase):
@@ -1510,3 +1508,7 @@ class ProtectedCostTests(unittest.TestCase):
                      dict(fact_type="amount", operation="amend", amount="10.00", currency="USD")):
             result = state([pending], claims=(claim(scope="event", target_txn_ids=("rent_due",), **fact),))
             self.assertIn("protected_cost_change", codes(result, blocking=True), fact)
+
+
+if __name__ == "__main__":
+    unittest.main()

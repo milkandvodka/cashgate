@@ -111,7 +111,7 @@ def _accounted_total(path: Path) -> Decimal:
                     raise ValueError
     except (OSError, ValueError, KeyError, TypeError, InvalidOperation) as exc:
         raise SmokeCheckError(
-            "ledger_invalid", "Development usage ledger is unreadable or invalid; no paid call made."
+            "ledger_invalid", "Model usage ledger is unreadable or invalid; no paid call made."
         ) from None
     return sum(reservations.values(), Decimal(0))
 
@@ -314,7 +314,7 @@ MIN_OBSERVATIONS = 3
 ESTIMATOR_WINDOW = 3
 # A cancelled, failed or unrealized record moves no cash in either direction.
 NO_CASH_STATUS = frozenset({"cancelled", "failed", "unrealized"})
-# Organizer precedence tier one is "an explicit cancellation, settlement, or
+# Conflict precedence tier one is "an explicit cancellation, settlement, or
 # amendment"; a clarification only explains a record, so it ranks last.
 OPERATION_TIER = {"cancel": 0, "settle": 0, "amend": 0, "confirm": 1, "delay": 1, "clarify": 2}
 # The only fact types whose cash direction the contract fixes on its own.

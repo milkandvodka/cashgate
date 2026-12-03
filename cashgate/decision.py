@@ -217,7 +217,7 @@ def choose_decision(state: FinancialState) -> Decision:
         raise UnresolvedStateError(
             "unresolved_state",
             "Reconstruction left a material fact unresolved (" + ", ".join(sorted(set(blocking)))
-            + "); no affordability decision was produced.")
+            + "); no payment decision was produced.")
 
     capacity, earliest = baseline_capacity(state)
     accepted = []

@@ -44,6 +44,12 @@ PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 T = TypeVar("T", bound=Record)
 
 
+def _safe_name(value: str) -> bool:
+    """A plain file name: no path separators, reserved characters or dot tricks."""
+    return (value not in {".", ".."} and not value.endswith((".", " "))
+            and not any(char in value for char in '/\\:*?"<>|\r\n\x00'))
+
+
 def _groups(records: tuple[T, ...], attribute: str) -> dict[str, tuple[T, ...]]:
     grouped: dict[str, list[T]] = defaultdict(list)
     for record in records:
@@ -145,6 +151,10 @@ def load_dataset(dataset_dir: Path) -> Dataset:
 
     bills = tables["bills.csv"]
     by_bill = index(bills, lambda row: row.bill_id, "bill_id")
+    for bill in bills:
+        # A bill id names its audit file, so it must be a plain file name.
+        if not _safe_name(bill.bill_id):
+            fail(bill, "bill_id", "is not a safe local filename")
     profiles = index(tables["entities.csv"], lambda row: row.entity_id, "entity_id")
     events = index(tables["bank_ledger.csv"], lambda row: row.txn_id, "txn_id")
     terms = index(tables["payment_terms.csv"], lambda row: row.term_id, "term_id")
@@ -213,7 +223,7 @@ def load_dataset(dataset_dir: Path) -> Dataset:
         raise DataValidationError("documents.csv: document directory escapes the dataset directory")
     for document in documents.values():
         document_id = document.document_id
-        if document_id in {".", ".."} or any(char in document_id for char in '/\\:*?"<>|\r\n\x00') or document_id.endswith((".", " ")):
+        if not _safe_name(document_id):
             fail(document, "document_id", "is not a safe local filename")
         try:
             path = (document_dir / f"{document_id}.png").resolve()

@@ -113,8 +113,6 @@ class GeneratorTest(unittest.TestCase):
             self.assertIn(kind, tags)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class HeldOutPhrasingTest(unittest.TestCase):
@@ -161,3 +159,7 @@ class CrossProcessDeterminismTest(unittest.TestCase):
             for path in first:
                 twin = root / "2" / path.relative_to(root / "1")
                 self.assertEqual(path.read_bytes(), twin.read_bytes(), path.name)
+
+
+if __name__ == "__main__":
+    unittest.main()

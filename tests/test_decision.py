@@ -249,7 +249,7 @@ class SpendingChangeEligibilityTests(unittest.TestCase):
 class SelectionTests(unittest.TestCase):
     """The published ranking order decides between safe plans."""
 
-    def test_an_affordable_request_is_paid_in_full_today(self):
+    def test_a_bill_that_fits_is_paid_in_full_today(self):
         result = decide()
         self.assertEqual(result.outcome, "pay_now")
         self.assertEqual(result.payment_method, "full_payment")
@@ -353,7 +353,7 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(serialize_plan(first.schedule), serialize_plan(again.schedule))
         self.assertEqual(first.payment_method, "installments")
 
-    def test_an_unaffordable_request_is_no_payment(self):
+    def test_a_bill_with_no_safe_plan_is_held(self):
         result = decide(bill=bill(amount_due="9000.00",
                                         due_date=LATE))
         self.assertEqual(result.outcome, "hold")
@@ -522,8 +522,6 @@ class SerializationTests(unittest.TestCase):
         self.assertEqual(row["safe_to_pay_today"], "400.00")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class MoneyTextTests(unittest.TestCase):

@@ -246,9 +246,9 @@ function renderFilters() {
 function renderRegister() {
   const shown = RUN.bills.filter((b) => filter === "all" || b.outcome === filter);
   document.getElementById("register").innerHTML = shown.map((b) => `
-    <button type="button" data-bill="${b.id}" aria-current="${current === b.id}">
+    <button type="button" data-bill="${esc(b.id)}" aria-current="${current === b.id}">
       <span class="who">${esc(b.vendor || b.id)}</span><span class="amt">${inr(b.amount)}</span>
-      <span class="meta">${b.id} · due ${day(b.due_date)}</span><span>${chip(b.outcome)}</span>
+      <span class="meta">${esc(b.id)} · due ${day(b.due_date)}</span><span>${chip(b.outcome)}</span>
     </button>`).join("") || `<p class="empty" style="padding:14px">No bills with this outcome.</p>`;
 }
 
@@ -344,7 +344,7 @@ function renderDetail(id) {
     : `<h3>What it read</h3><p class="empty">Only the bank ledger: no emails or scanned documents for this business.</p>${notes}`;
   document.getElementById("detail").innerHTML = `
     <h2>${esc(b.vendor || b.id)}</h2>
-    <p class="billtext">${esc(b.text)} <span style="white-space:nowrap">${b.id}, ${b.entity}</span></p>
+    <p class="billtext">${esc(b.text)} <span style="white-space:nowrap">${esc(b.id)}, ${esc(b.entity)}</span></p>
     <div class="verdict">${chip(b.outcome)}${b.method ? `<span>${esc(METHODS[b.method])}</span>` : ""}</div>
     ${verdict}
     <dl class="facts">${facts}</dl>
