@@ -1,0 +1,360 @@
+{
+ "bill": {
+  "bill_id": "bill_023",
+  "entity_id": "ent_023",
+  "run_date": "2026-11-30",
+  "bill_type": "logistics",
+  "amount_due": "246225",
+  "due_date": "2026-12-16",
+  "part_payment_allowed": true,
+  "bill_text": "Invoice APE/713/2026 from Apex Machine Works for cold-chain transport. Amount INR 2,46,225, due 16 Dec 2026."
+ },
+ "profile": {
+  "entity_id": "ent_023",
+  "home_currency": "INR",
+  "cash_balance": "987000.00",
+  "cash_reserve": "430000.00",
+  "priorities": [
+   "avoid_late_fees",
+   "protect_payroll"
+  ],
+  "protected_categories": [
+   "gst",
+   "loan_emi",
+   "payroll",
+   "rent",
+   "utilities"
+  ],
+  "reducible_categories": [
+   "cloud_hosting"
+  ],
+  "pausable_categories": [
+   "software_design"
+  ],
+  "approved_methods": [
+   "full_payment",
+   "installments",
+   "partial_payment"
+  ],
+  "max_installments": 6
+ },
+ "as_of": "2026-11-30",
+ "horizon_end": "2027-02-28",
+ "opening_balance": "987000.00",
+ "minimum_balance": "430000.00",
+ "streams": [
+  {
+   "stream_id": "truth:ent_023:sales_settlement",
+   "entity_id": "ent_023",
+   "direction": "credit",
+   "category": "sales_settlement",
+   "source_identity": "sales_settlement",
+   "anchor_txn_id": "txn_023_026",
+   "source_txn_ids": [
+    "txn_023_001",
+    "txn_023_002",
+    "txn_023_003",
+    "txn_023_004",
+    "txn_023_005",
+    "txn_023_006",
+    "txn_023_007",
+    "txn_023_008",
+    "txn_023_009",
+    "txn_023_010",
+    "txn_023_011",
+    "txn_023_012",
+    "txn_023_013",
+    "txn_023_014",
+    "txn_023_015",
+    "txn_023_016",
+    "txn_023_017",
+    "txn_023_018",
+    "txn_023_019",
+    "txn_023_020",
+    "txn_023_021",
+    "txn_023_022",
+    "txn_023_023",
+    "txn_023_024",
+    "txn_023_025",
+    "txn_023_026"
+   ],
+   "claim_ids": [],
+   "amount": "222328",
+   "cadence": {
+    "kind": "fixed_days",
+    "day_of_month": null,
+    "interval_days": 7,
+    "anchor_date": "2026-11-26"
+   },
+   "active_from": "2026-11-27",
+   "active_until": null,
+   "protected": false,
+   "flexibility": "fixed",
+   "minimum_allowed_amount": null,
+   "amount_basis": "income_min_latest3",
+   "certainty": "supported_recurrence"
+  },
+  {
+   "stream_id": "truth:ent_023:payroll",
+   "entity_id": "ent_023",
+   "direction": "debit",
+   "category": "payroll",
+   "source_identity": "payroll",
+   "anchor_txn_id": "txn_023_032",
+   "source_txn_ids": [
+    "txn_023_027",
+    "txn_023_028",
+    "txn_023_029",
+    "txn_023_030",
+    "txn_023_031",
+    "txn_023_032"
+   ],
+   "claim_ids": [],
+   "amount": "443000",
+   "cadence": {
+    "kind": "calendar_month",
+    "day_of_month": 28,
+    "interval_days": null,
+    "anchor_date": "2026-11-28"
+   },
+   "active_from": "2026-11-29",
+   "active_until": null,
+   "protected": true,
+   "flexibility": "fixed",
+   "minimum_allowed_amount": null,
+   "amount_basis": "fixed_history",
+   "certainty": "supported_recurrence"
+  },
+  {
+   "stream_id": "truth:ent_023:rent",
+   "entity_id": "ent_023",
+   "direction": "debit",
+   "category": "rent",
+   "source_identity": "rent",
+   "anchor_txn_id": "txn_023_038",
+   "source_txn_ids": [
+    "txn_023_033",
+    "txn_023_034",
+    "txn_023_035",
+    "txn_023_036",
+    "txn_023_037",
+    "txn_023_038"
+   ],
+   "claim_ids": [],
+   "amount": "117000",
+   "cadence": {
+    "kind": "calendar_month",
+    "day_of_month": 5,
+    "interval_days": null,
+    "anchor_date": "2026-11-05"
+   },
+   "active_from": "2026-11-06",
+   "active_until": null,
+   "protected": true,
+   "flexibility": "fixed",
+   "minimum_allowed_amount": null,
+   "amount_basis": "fixed_history",
+   "certainty": "supported_recurrence"
+  },
+  {
+   "stream_id": "truth:ent_023:loan_emi",
+   "entity_id": "ent_023",
+   "direction": "debit",
+   "category": "loan_emi",
+   "source_identity": "loan_emi",
+   "anchor_txn_id": "txn_023_044",
+   "source_txn_ids": [
+    "txn_023_039",
+    "txn_023_040",
+    "txn_023_041",
+    "txn_023_042",
+    "txn_023_043",
+    "txn_023_044"
+   ],
+   "claim_ids": [],
+   "amount": "94700",
+   "cadence": {
+    "kind": "calendar_month",
+    "day_of_month": 15,
+    "interval_days": null,
+    "anchor_date": "2026-11-15"
+   },
+   "active_from": "2026-11-16",
+   "active_until": null,
+   "protected": true,
+   "flexibility": "fixed",
+   "minimum_allowed_amount": null,
+   "amount_basis": "fixed_history",
+   "certainty": "supported_recurrence"
+  },
+  {
+   "stream_id": "truth:ent_023:utilities",
+   "entity_id": "ent_023",
+   "direction": "debit",
+   "category": "utilities",
+   "source_identity": "utilities",
+   "anchor_txn_id": "txn_023_050",
+   "source_txn_ids": [
+    "txn_023_045",
+    "txn_023_046",
+    "txn_023_047",
+    "txn_023_048",
+    "txn_023_049",
+    "txn_023_050"
+   ],
+   "claim_ids": [],
+   "amount": "23400",
+   "cadence": {
+    "kind": "calendar_month",
+    "day_of_month": 16,
+    "interval_days": null,
+    "anchor_date": "2026-11-16"
+   },
+   "active_from": "2026-11-17",
+   "active_until": null,
+   "protected": true,
+   "flexibility": "fixed",
+   "minimum_allowed_amount": null,
+   "amount_basis": "fixed_history",
+   "certainty": "supported_recurrence"
+  },
+  {
+   "stream_id": "truth:ent_023:marketing",
+   "entity_id": "ent_023",
+   "direction": "debit",
+   "category": "marketing",
+   "source_identity": "marketing",
+   "anchor_txn_id": "txn_023_056",
+   "source_txn_ids": [
+    "txn_023_051",
+    "txn_023_052",
+    "txn_023_053",
+    "txn_023_054",
+    "txn_023_055",
+    "txn_023_056"
+   ],
+   "claim_ids": [],
+   "amount": "86900",
+   "cadence": {
+    "kind": "calendar_month",
+    "day_of_month": 18,
+    "interval_days": null,
+    "anchor_date": "2026-11-18"
+   },
+   "active_from": "2026-11-19",
+   "active_until": null,
+   "protected": false,
+   "flexibility": "reducible",
+   "minimum_allowed_amount": "34760",
+   "amount_basis": "fixed_history",
+   "certainty": "supported_recurrence"
+  },
+  {
+   "stream_id": "truth:ent_023:cloud_hosting",
+   "entity_id": "ent_023",
+   "direction": "debit",
+   "category": "cloud_hosting",
+   "source_identity": "cloud_hosting",
+   "anchor_txn_id": "txn_023_062",
+   "source_txn_ids": [
+    "txn_023_057",
+    "txn_023_058",
+    "txn_023_059",
+    "txn_023_060",
+    "txn_023_061",
+    "txn_023_062"
+   ],
+   "claim_ids": [],
+   "amount": "32100",
+   "cadence": {
+    "kind": "calendar_month",
+    "day_of_month": 8,
+    "interval_days": null,
+    "anchor_date": "2026-11-08"
+   },
+   "active_from": "2026-11-09",
+   "active_until": null,
+   "protected": false,
+   "flexibility": "reducible",
+   "minimum_allowed_amount": "22470",
+   "amount_basis": "fixed_history",
+   "certainty": "supported_recurrence"
+  },
+  {
+   "stream_id": "truth:ent_023:software_crm",
+   "entity_id": "ent_023",
+   "direction": "debit",
+   "category": "software_crm",
+   "source_identity": "software_crm",
+   "anchor_txn_id": "txn_023_068",
+   "source_txn_ids": [
+    "txn_023_063",
+    "txn_023_064",
+    "txn_023_065",
+    "txn_023_066",
+    "txn_023_067",
+    "txn_023_068"
+   ],
+   "claim_ids": [],
+   "amount": "12370",
+   "cadence": {
+    "kind": "calendar_month",
+    "day_of_month": 9,
+    "interval_days": null,
+    "anchor_date": "2026-11-09"
+   },
+   "active_from": "2026-11-10",
+   "active_until": null,
+   "protected": false,
+   "flexibility": "reducible_or_pausable",
+   "minimum_allowed_amount": "6185",
+   "amount_basis": "fixed_history",
+   "certainty": "supported_recurrence"
+  }
+ ],
+ "explicit_flows": [
+  {
+   "flow_id": "event:txn_023_077",
+   "entity_id": "ent_023",
+   "date": "2026-12-20",
+   "direction": "debit",
+   "amount": "55686",
+   "kind": "ordinary",
+   "source_txn_ids": [
+    "txn_023_077"
+   ],
+   "claim_ids": [],
+   "stream_id": null,
+   "cycle_key": null,
+   "description": "GST payment for November 2026"
+  }
+ ],
+ "payment_terms": [
+  {
+   "term_id": "term_023_1",
+   "bill_id": "bill_023",
+   "method": "full_payment",
+   "installment_amount": "246225",
+   "installment_count": 1,
+   "first_due_date": "2026-11-30",
+   "interval_days": null,
+   "financing_fee": "0.00",
+   "total_payable": "246225"
+  },
+  {
+   "term_id": "term_023_2",
+   "bill_id": "bill_023",
+   "method": "installments",
+   "installment_amount": "83716.50",
+   "installment_count": 3,
+   "first_due_date": "2026-12-04",
+   "interval_days": 30,
+   "financing_fee": "4924.5",
+   "total_payable": "251149.5"
+  }
+ ],
+ "accepted_claims": [],
+ "issues": [],
+ "policy_version": "answer-key",
+ "input_fingerprint": "bill_023"
+}

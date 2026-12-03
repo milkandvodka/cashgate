@@ -1,0 +1,149 @@
+{
+  "bill_id": "bill_009",
+  "entity_id": "ent_009",
+  "run_date": "2026-12-04",
+  "amount_due": "1797031.00",
+  "due_date": "2026-12-19",
+  "evidence": {
+    "read_by_model": true,
+    "claims_accepted": []
+  },
+  "issues": [
+    {
+      "code": "pending_credit_excluded",
+      "blocking": false,
+      "message": "txn_009_071 is a pending credit and contributes no available cash",
+      "sources": [
+        "txn_009_071"
+      ]
+    },
+    {
+      "code": "unresolved_settlement_date",
+      "blocking": true,
+      "message": "txn_009_075 is an uncleared cash record with no settlement date",
+      "sources": [
+        "txn_009_075"
+      ]
+    }
+  ],
+  "cash_state": {
+    "opening_balance": "668000.00",
+    "cash_reserve": "290000.00",
+    "horizon_end": "2027-03-04",
+    "recurring": [
+      {
+        "category": "marketing",
+        "direction": "debit",
+        "amount": "38600.00",
+        "cadence": "monthly on day 21",
+        "from": "2026-11-22",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_009_050"
+      },
+      {
+        "category": "payroll",
+        "direction": "debit",
+        "amount": "261000.00",
+        "cadence": "monthly on day 28",
+        "from": "2026-11-29",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_009_032"
+      },
+      {
+        "category": "sales_settlement",
+        "direction": "credit",
+        "amount": "164593.00",
+        "cadence": "every 7 days",
+        "from": "2026-12-03",
+        "until": null,
+        "protected": false,
+        "basis": "income_min_latest3",
+        "latest_txn": "txn_009_026"
+      },
+      {
+        "category": "software_crm",
+        "direction": "debit",
+        "amount": "5450.00",
+        "cadence": "monthly on day 12",
+        "from": "2026-11-13",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_009_056"
+      },
+      {
+        "category": "rent",
+        "direction": "debit",
+        "amount": "59700.00",
+        "cadence": "monthly on day 5",
+        "from": "2026-11-06",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_009_038"
+      },
+      {
+        "category": "software_design",
+        "direction": "debit",
+        "amount": "2240.00",
+        "cadence": "monthly on day 20",
+        "from": "2026-11-21",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_009_062"
+      },
+      {
+        "category": "utilities",
+        "direction": "debit",
+        "amount": "12400.00",
+        "cadence": "monthly on day 13",
+        "from": "2026-11-14",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_009_044"
+      }
+    ],
+    "one_off": [
+      {
+        "date": "2026-12-07",
+        "direction": "debit",
+        "amount": "57030.00",
+        "description": "Approved payment - Northwind Couriers",
+        "sources": [
+          "txn_009_073"
+        ]
+      },
+      {
+        "date": "2026-12-18",
+        "direction": "debit",
+        "amount": "46128.00",
+        "description": "Approved payment - Bluechip Office Supply",
+        "sources": [
+          "txn_009_074"
+        ]
+      },
+      {
+        "date": "2026-12-20",
+        "direction": "debit",
+        "amount": "43148.00",
+        "description": "GST payment for November 2026",
+        "sources": [
+          "txn_009_072"
+        ]
+      }
+    ]
+  },
+  "decision": null,
+  "exception": {
+    "bill_id": "bill_009",
+    "reason_code": "unresolved_settlement_date",
+    "detail": "txn_009_075 is an uncleared cash record with no settlement date",
+    "source_ids": "txn_009_075"
+  }
+}

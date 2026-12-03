@@ -1,0 +1,173 @@
+{
+  "bill_id": "bill_117",
+  "entity_id": "ent_117",
+  "run_date": "2026-11-23",
+  "amount_due": "2008572.00",
+  "due_date": "2027-01-31",
+  "evidence": {
+    "read_by_model": true,
+    "claims_accepted": []
+  },
+  "issues": [
+    {
+      "code": "pending_credit_excluded",
+      "blocking": false,
+      "message": "txn_117_077 is a pending credit and contributes no available cash",
+      "sources": [
+        "txn_117_077"
+      ]
+    },
+    {
+      "code": "irregular_stream",
+      "blocking": true,
+      "message": "debit freelance_design history supports no cadence, so its future amount is unresolved",
+      "sources": [
+        "txn_117_082",
+        "txn_117_083",
+        "txn_117_084",
+        "txn_117_085",
+        "txn_117_086"
+      ]
+    }
+  ],
+  "cash_state": {
+    "opening_balance": "4613000.00",
+    "cash_reserve": "1190000.00",
+    "horizon_end": "2027-02-21",
+    "recurring": [
+      {
+        "category": "software_design",
+        "direction": "debit",
+        "amount": "14620.00",
+        "cadence": "monthly on day 20",
+        "from": "2026-11-21",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_117_068"
+      },
+      {
+        "category": "payroll",
+        "direction": "debit",
+        "amount": "1085000.00",
+        "cadence": "monthly on day 28",
+        "from": "2026-10-29",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_117_032"
+      },
+      {
+        "category": "cloud_hosting",
+        "direction": "debit",
+        "amount": "64600.00",
+        "cadence": "monthly on day 8",
+        "from": "2026-11-09",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_117_056"
+      },
+      {
+        "category": "utilities",
+        "direction": "debit",
+        "amount": "67100.00",
+        "cadence": "monthly on day 16",
+        "from": "2026-11-17",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_117_044"
+      },
+      {
+        "category": "sales_settlement",
+        "direction": "credit",
+        "amount": "581806.00",
+        "cadence": "every 7 days",
+        "from": "2026-11-23",
+        "until": null,
+        "protected": false,
+        "basis": "income_min_latest3",
+        "latest_txn": "txn_117_026"
+      },
+      {
+        "category": "marketing",
+        "direction": "debit",
+        "amount": "260100.00",
+        "cadence": "monthly on day 18",
+        "from": "2026-11-19",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_117_050"
+      },
+      {
+        "category": "software_crm",
+        "direction": "debit",
+        "amount": "16180.00",
+        "cadence": "monthly on day 10",
+        "from": "2026-11-11",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_117_062"
+      },
+      {
+        "category": "rent",
+        "direction": "debit",
+        "amount": "333700.00",
+        "cadence": "monthly on day 5",
+        "from": "2026-11-06",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_117_038"
+      }
+    ],
+    "one_off": [
+      {
+        "date": "2026-11-28",
+        "direction": "debit",
+        "amount": "425073.35",
+        "description": "Import freight invoice (USD)",
+        "sources": [
+          "txn_117_081"
+        ]
+      },
+      {
+        "date": "2026-12-01",
+        "direction": "debit",
+        "amount": "169136.00",
+        "description": "Approved payment - Northwind Couriers",
+        "sources": [
+          "txn_117_080"
+        ]
+      },
+      {
+        "date": "2026-12-10",
+        "direction": "debit",
+        "amount": "148304.00",
+        "description": "Approved payment - Vasant Interiors",
+        "sources": [
+          "txn_117_079"
+        ]
+      },
+      {
+        "date": "2026-12-20",
+        "direction": "debit",
+        "amount": "215366.00",
+        "description": "GST payment for November 2026",
+        "sources": [
+          "txn_117_078"
+        ]
+      }
+    ]
+  },
+  "decision": null,
+  "exception": {
+    "bill_id": "bill_117",
+    "reason_code": "irregular_stream",
+    "detail": "debit freelance_design history supports no cadence, so its future amount is unresolved",
+    "source_ids": "txn_117_082|txn_117_083|txn_117_084|txn_117_085|txn_117_086"
+  }
+}

@@ -1,0 +1,843 @@
+{
+ "bill_001": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:scanned_invoice",
+  "target:later"
+ ],
+ "bill_002": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:subscription_cancelled",
+  "target:later"
+ ],
+ "bill_003": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:revised_amount",
+  "target:later"
+ ],
+ "bill_004": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:chatter",
+  "llm:rent_revision",
+  "target:plan:no_cost"
+ ],
+ "bill_005": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "target:now"
+ ],
+ "bill_006": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:injection",
+  "target:hold"
+ ],
+ "bill_007": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:scanned_invoice",
+  "target:hold"
+ ],
+ "bill_008": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:plan:no_cost"
+ ],
+ "bill_009": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "exception:no_value_date",
+  "target:hold"
+ ],
+ "bill_010": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:plan:no_cost"
+ ],
+ "bill_011": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:later"
+ ],
+ "bill_012": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:now"
+ ],
+ "bill_013": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:duplicate_debit",
+  "target:now"
+ ],
+ "bill_014": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:later"
+ ],
+ "bill_015": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:plan:no_cost"
+ ],
+ "bill_016": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:injection",
+  "target:hold"
+ ],
+ "bill_017": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:plan:cuts"
+ ],
+ "bill_018": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:rent_revision",
+  "target:plan:partial"
+ ],
+ "bill_019": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "target:plan:cuts"
+ ],
+ "bill_020": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "target:later"
+ ],
+ "bill_021": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "target:plan:partial"
+ ],
+ "bill_022": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:subscription_cancelled",
+  "target:later"
+ ],
+ "bill_023": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:now"
+ ],
+ "bill_024": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:later"
+ ],
+ "bill_025": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:injection",
+  "llm:scanned_invoice",
+  "target:now"
+ ],
+ "bill_026": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:rent_revision",
+  "llm:duplicate_debit",
+  "target:plan:partial"
+ ],
+ "bill_027": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:plan:no_cost"
+ ],
+ "bill_028": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:now"
+ ],
+ "bill_029": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:rent_revision",
+  "target:plan:cuts"
+ ],
+ "bill_030": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:injection",
+  "llm:revised_amount",
+  "target:hold"
+ ],
+ "bill_031": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:plan:partial"
+ ],
+ "bill_032": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "exception:no_value_date",
+  "target:later"
+ ],
+ "bill_033": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:rent_revision",
+  "target:hold"
+ ],
+ "bill_034": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:duplicate_debit",
+  "llm:rent_revision",
+  "target:plan:cuts"
+ ],
+ "bill_035": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:hold"
+ ],
+ "bill_036": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:injection",
+  "target:now"
+ ],
+ "bill_037": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:later"
+ ],
+ "bill_038": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "target:later"
+ ],
+ "bill_039": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:new_value_date",
+  "target:now"
+ ],
+ "bill_040": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:scanned_invoice",
+  "target:hold"
+ ],
+ "bill_041": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "target:hold"
+ ],
+ "bill_042": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:later"
+ ],
+ "bill_043": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:plan:partial"
+ ],
+ "bill_044": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:injection",
+  "target:hold"
+ ],
+ "bill_045": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:new_value_date",
+  "target:now"
+ ],
+ "bill_046": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:duplicate_debit",
+  "target:hold"
+ ],
+ "bill_047": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "target:plan:cuts"
+ ],
+ "bill_048": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:scanned_invoice",
+  "llm:injection",
+  "target:hold"
+ ],
+ "bill_049": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:new_value_date",
+  "target:later"
+ ],
+ "bill_050": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:later"
+ ],
+ "bill_051": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:duplicate_debit",
+  "llm:new_value_date",
+  "target:hold"
+ ],
+ "bill_052": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:plan:cuts"
+ ],
+ "bill_053": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:later"
+ ],
+ "bill_054": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:chatter",
+  "target:plan:cuts"
+ ],
+ "bill_055": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "exception:no_value_date",
+  "target:later"
+ ],
+ "bill_056": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:later"
+ ],
+ "bill_057": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:hold"
+ ],
+ "bill_058": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:injection",
+  "target:plan:cuts"
+ ],
+ "bill_059": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:later"
+ ],
+ "bill_060": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "exception:no_value_date",
+  "target:later"
+ ],
+ "bill_061": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "exception:irregular_stream",
+  "target:plan:partial"
+ ],
+ "bill_062": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:revised_amount",
+  "llm:subscription_cancelled",
+  "target:plan:cuts"
+ ],
+ "bill_063": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "target:hold"
+ ],
+ "bill_064": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:rent_revision",
+  "llm:duplicate_debit",
+  "target:plan:no_cost"
+ ],
+ "bill_065": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:rent_revision",
+  "target:plan:cuts"
+ ],
+ "bill_066": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:chatter",
+  "target:later"
+ ],
+ "bill_067": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:now"
+ ],
+ "bill_068": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:scanned_invoice",
+  "target:plan:cuts"
+ ],
+ "bill_069": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:rent_revision",
+  "target:later"
+ ],
+ "bill_070": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:injection",
+  "llm:duplicate_debit",
+  "target:later"
+ ],
+ "bill_071": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:later"
+ ],
+ "bill_072": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:scanned_invoice",
+  "target:now"
+ ],
+ "bill_073": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "exception:irregular_stream",
+  "target:now"
+ ],
+ "bill_074": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:duplicate_debit",
+  "target:later"
+ ],
+ "bill_075": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:scanned_invoice",
+  "llm:rent_revision",
+  "target:plan:cuts"
+ ],
+ "bill_076": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:rent_revision",
+  "target:now"
+ ],
+ "bill_077": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:plan:cuts"
+ ],
+ "bill_078": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:subscription_cancelled",
+  "target:now"
+ ],
+ "bill_079": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:new_value_date",
+  "target:plan:partial"
+ ],
+ "bill_080": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:duplicate_debit",
+  "target:now"
+ ],
+ "bill_081": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:injection",
+  "target:now"
+ ],
+ "bill_082": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:chatter",
+  "target:plan:cuts"
+ ],
+ "bill_083": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:rent_revision",
+  "llm:injection",
+  "target:now"
+ ],
+ "bill_084": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:new_value_date",
+  "target:plan:no_cost"
+ ],
+ "bill_085": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:subscription_cancelled",
+  "target:later"
+ ],
+ "bill_086": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:new_value_date",
+  "target:plan:no_cost"
+ ],
+ "bill_087": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:duplicate_debit",
+  "llm:injection",
+  "target:hold"
+ ],
+ "bill_088": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:rent_revision",
+  "llm:duplicate_debit",
+  "target:hold"
+ ],
+ "bill_089": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:now"
+ ],
+ "bill_090": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:new_value_date",
+  "target:hold"
+ ],
+ "bill_091": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:new_value_date",
+  "target:later"
+ ],
+ "bill_092": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:subscription_cancelled",
+  "target:plan:partial"
+ ],
+ "bill_093": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:plan:partial"
+ ],
+ "bill_094": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:scanned_invoice",
+  "llm:new_value_date",
+  "target:now"
+ ],
+ "bill_095": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:revised_amount",
+  "target:later"
+ ],
+ "bill_096": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "target:plan:cuts"
+ ],
+ "bill_097": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:revised_amount",
+  "target:now"
+ ],
+ "bill_098": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:scanned_invoice",
+  "target:now"
+ ],
+ "bill_099": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:hold"
+ ],
+ "bill_100": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:subscription_cancelled",
+  "target:plan:partial"
+ ],
+ "bill_101": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:revised_amount",
+  "target:plan:cuts"
+ ],
+ "bill_102": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:revised_amount",
+  "target:later"
+ ],
+ "bill_103": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "target:now"
+ ],
+ "bill_104": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:revised_amount",
+  "llm:rent_revision",
+  "target:now"
+ ],
+ "bill_105": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:chatter",
+  "target:now"
+ ],
+ "bill_106": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "exception:irregular_stream",
+  "target:plan:no_cost"
+ ],
+ "bill_107": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:now"
+ ],
+ "bill_108": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:chatter",
+  "target:plan:partial"
+ ],
+ "bill_109": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "llm:injection",
+  "target:later"
+ ],
+ "bill_110": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:hold"
+ ],
+ "bill_111": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:chatter",
+  "target:plan:cuts"
+ ],
+ "bill_112": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:plan:no_cost"
+ ],
+ "bill_113": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:now"
+ ],
+ "bill_114": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:chatter",
+  "target:plan:no_cost"
+ ],
+ "bill_115": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:duplicate_debit",
+  "target:now"
+ ],
+ "bill_116": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "target:later"
+ ],
+ "bill_117": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "fx_payable",
+  "exception:irregular_stream",
+  "target:plan:no_cost"
+ ],
+ "bill_118": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:revised_amount",
+  "target:plan:cuts"
+ ],
+ "bill_119": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "target:later"
+ ],
+ "bill_120": [
+  "auth_cancel",
+  "failed_retry",
+  "pending_receipt",
+  "llm:duplicate_debit",
+  "target:now"
+ ]
+}

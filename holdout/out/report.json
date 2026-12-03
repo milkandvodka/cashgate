@@ -1,0 +1,141 @@
+{
+ "headline": {
+  "bills": 120,
+  "decision_match_rate": 1.0,
+  "decision_match_ci": [
+   0.9668,
+   1.0
+  ],
+  "exception_precision": 1.0,
+  "exception_recall": 1.0,
+  "unsafe_payments": 0,
+  "decided_but_unresolvable": 0,
+  "model_cost_usd": "0.1480"
+ },
+ "counts": {
+  "decision_bills": 112,
+  "decided_by_agent": 112,
+  "exact_matches": 112,
+  "expected_exceptions": 8,
+  "agent_exceptions": 8,
+  "exceptions_caught": 8,
+  "exception_reason_matches": 8,
+  "missing_from_run": []
+ },
+ "field_match": {
+  "safe_to_pay_today": "112/112",
+  "outcome": "112/112",
+  "payment_method": "112/112",
+  "schedule": "112/112",
+  "earliest_full_payment_date": "112/112",
+  "cost_cuts": "112/112"
+ },
+ "outcome_confusion": {
+  "hold -> hold": 35,
+  "pay_later -> pay_later": 24,
+  "pay_now -> pay_now": 27,
+  "pay_with_plan -> pay_with_plan": 26
+ },
+ "ladder": {
+  "pay_on_due_date": {
+   "approved": 112,
+   "unsafe": 40,
+   "reserve_shortfall": "74684149.45",
+   "missed_payable": 0,
+   "unresolved": 0,
+   "exact_match": null
+  },
+  "balance_check": {
+   "approved": 63,
+   "unsafe": 36,
+   "reserve_shortfall": "14022373.91",
+   "missed_payable": 27,
+   "unresolved": 0,
+   "exact_match": null
+  },
+  "ledger_only": {
+   "approved": 72,
+   "unsafe": 0,
+   "reserve_shortfall": "0.00",
+   "missed_payable": 5,
+   "unresolved": 10,
+   "exact_match": 86
+  },
+  "cashgate": {
+   "approved": 77,
+   "unsafe": 0,
+   "reserve_shortfall": "0.00",
+   "missed_payable": 0,
+   "unresolved": 0,
+   "exact_match": 112
+  }
+ },
+ "by_scenario": {
+  "fx_payable": "27/27",
+  "llm:chatter": "8/8",
+  "llm:duplicate_debit": "13/13",
+  "llm:injection": "13/13",
+  "llm:new_value_date": "10/10",
+  "llm:rent_revision": "14/14",
+  "llm:revised_amount": "9/9",
+  "llm:scanned_invoice": "10/10",
+  "llm:subscription_cancelled": "7/7"
+ },
+ "unsafe": [],
+ "misses": [],
+ "agent_exceptions": [
+  {
+   "bill_id": "bill_009",
+   "reason_code": "unresolved_settlement_date",
+   "expected": true
+  },
+  {
+   "bill_id": "bill_032",
+   "reason_code": "unresolved_settlement_date",
+   "expected": true
+  },
+  {
+   "bill_id": "bill_055",
+   "reason_code": "unresolved_settlement_date",
+   "expected": true
+  },
+  {
+   "bill_id": "bill_060",
+   "reason_code": "unresolved_settlement_date",
+   "expected": true
+  },
+  {
+   "bill_id": "bill_061",
+   "reason_code": "irregular_stream",
+   "expected": true
+  },
+  {
+   "bill_id": "bill_073",
+   "reason_code": "irregular_stream",
+   "expected": true
+  },
+  {
+   "bill_id": "bill_106",
+   "reason_code": "irregular_stream",
+   "expected": true
+  },
+  {
+   "bill_id": "bill_117",
+   "reason_code": "irregular_stream",
+   "expected": true
+  }
+ ],
+ "usage": {
+  "calls": 80,
+  "evidence_calls": 80,
+  "failed": 0,
+  "models": [
+   "deepseek-v4.1-flash"
+  ],
+  "input_tokens": 458775,
+  "cached_input_tokens": 0,
+  "output_tokens": 8604,
+  "counters_unavailable": 0,
+  "estimated_cost_usd": "0.1480"
+ }
+}

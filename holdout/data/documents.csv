@@ -1,0 +1,11 @@
+document_id,entity_id,bill_id,related_txn_id
+doc_001_1,ent_001,,txn_001_077
+doc_007_1,ent_007,,txn_007_078
+doc_025_1,ent_025,,txn_025_068
+doc_040_1,ent_040,,txn_040_078
+doc_048_1,ent_048,,txn_048_083
+doc_068_1,ent_068,,txn_068_078
+doc_072_1,ent_072,,txn_072_086
+doc_075_1,ent_075,,txn_075_081
+doc_094_1,ent_094,,txn_094_081
+doc_098_1,ent_098,,txn_098_079

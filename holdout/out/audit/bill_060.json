@@ -1,0 +1,151 @@
+{
+  "bill_id": "bill_060",
+  "entity_id": "ent_060",
+  "run_date": "2026-12-03",
+  "amount_due": "2107288.00",
+  "due_date": "2027-02-05",
+  "evidence": {
+    "read_by_model": true,
+    "claims_accepted": []
+  },
+  "issues": [
+    {
+      "code": "pending_credit_excluded",
+      "blocking": false,
+      "message": "txn_060_074 is a pending credit and contributes no available cash",
+      "sources": [
+        "txn_060_074"
+      ]
+    },
+    {
+      "code": "unresolved_settlement_date",
+      "blocking": true,
+      "message": "txn_060_077 is an uncleared cash record with no settlement date",
+      "sources": [
+        "txn_060_077"
+      ]
+    }
+  ],
+  "cash_state": {
+    "opening_balance": "2016000.00",
+    "cash_reserve": "880000.00",
+    "horizon_end": "2027-03-03",
+    "recurring": [
+      {
+        "category": "marketing",
+        "direction": "debit",
+        "amount": "164700.00",
+        "cadence": "monthly on day 21",
+        "from": "2026-11-22",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_060_050"
+      },
+      {
+        "category": "utilities",
+        "direction": "debit",
+        "amount": "58400.00",
+        "cadence": "monthly on day 13",
+        "from": "2026-11-14",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_060_044"
+      },
+      {
+        "category": "rent",
+        "direction": "debit",
+        "amount": "230400.00",
+        "cadence": "monthly on day 10",
+        "from": "2026-11-11",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_060_038"
+      },
+      {
+        "category": "payroll",
+        "direction": "debit",
+        "amount": "1222000.00",
+        "cadence": "monthly on day 1",
+        "from": "2026-12-02",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_060_032"
+      },
+      {
+        "category": "software_design",
+        "direction": "debit",
+        "amount": "8830.00",
+        "cadence": "monthly on day 21",
+        "from": "2026-11-22",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_060_067"
+      },
+      {
+        "category": "sales_settlement",
+        "direction": "credit",
+        "amount": "679506.00",
+        "cadence": "every 7 days",
+        "from": "2026-12-01",
+        "until": null,
+        "protected": false,
+        "basis": "income_min_latest3",
+        "latest_txn": "txn_060_026"
+      },
+      {
+        "category": "cloud_hosting",
+        "direction": "debit",
+        "amount": "83700.00",
+        "cadence": "monthly on day 8",
+        "from": "2026-11-09",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_060_056"
+      },
+      {
+        "category": "software_crm",
+        "direction": "debit",
+        "amount": "34360.00",
+        "cadence": "monthly on day 3",
+        "from": "2026-11-04",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_060_061"
+      }
+    ],
+    "one_off": [
+      {
+        "date": "2026-12-06",
+        "direction": "debit",
+        "amount": "96121.00",
+        "description": "Approved payment - Vasant Interiors",
+        "sources": [
+          "txn_060_076"
+        ]
+      },
+      {
+        "date": "2026-12-20",
+        "direction": "debit",
+        "amount": "167763.00",
+        "description": "GST payment for November 2026",
+        "sources": [
+          "txn_060_075"
+        ]
+      }
+    ]
+  },
+  "decision": null,
+  "exception": {
+    "bill_id": "bill_060",
+    "reason_code": "unresolved_settlement_date",
+    "detail": "txn_060_077 is an uncleared cash record with no settlement date",
+    "source_ids": "txn_060_077"
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "bill_id": "bill_032",
+  "entity_id": "ent_032",
+  "run_date": "2026-11-26",
+  "amount_due": "1745012.00",
+  "due_date": "2027-02-07",
+  "evidence": {
+    "read_by_model": true,
+    "claims_accepted": []
+  },
+  "issues": [
+    {
+      "code": "pending_credit_excluded",
+      "blocking": false,
+      "message": "txn_032_070 is a pending credit and contributes no available cash",
+      "sources": [
+        "txn_032_070"
+      ]
+    },
+    {
+      "code": "unresolved_settlement_date",
+      "blocking": true,
+      "message": "txn_032_074 is an uncleared cash record with no settlement date",
+      "sources": [
+        "txn_032_074"
+      ]
+    }
+  ],
+  "cash_state": {
+    "opening_balance": "2539000.00",
+    "cash_reserve": "920000.00",
+    "horizon_end": "2027-02-24",
+    "recurring": [
+      {
+        "category": "marketing",
+        "direction": "debit",
+        "amount": "212500.00",
+        "cadence": "monthly on day 18",
+        "from": "2026-11-19",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_032_050"
+      },
+      {
+        "category": "utilities",
+        "direction": "debit",
+        "amount": "53300.00",
+        "cadence": "monthly on day 14",
+        "from": "2026-11-15",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_032_044"
+      },
+      {
+        "category": "sales_settlement",
+        "direction": "credit",
+        "amount": "504407.00",
+        "cadence": "every 7 days",
+        "from": "2026-11-20",
+        "until": null,
+        "protected": false,
+        "basis": "income_min_latest3",
+        "latest_txn": "txn_032_026"
+      },
+      {
+        "category": "software_crm",
+        "direction": "debit",
+        "amount": "17530.00",
+        "cadence": "monthly on day 8",
+        "from": "2026-11-09",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_032_056"
+      },
+      {
+        "category": "rent",
+        "direction": "debit",
+        "amount": "280000.00",
+        "cadence": "monthly on day 5",
+        "from": "2026-11-06",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_032_038"
+      },
+      {
+        "category": "payroll",
+        "direction": "debit",
+        "amount": "939000.00",
+        "cadence": "monthly on day 28",
+        "from": "2026-10-29",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_032_032"
+      },
+      {
+        "category": "software_design",
+        "direction": "debit",
+        "amount": "7840.00",
+        "cadence": "monthly on day 21",
+        "from": "2026-11-22",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_032_062"
+      }
+    ],
+    "one_off": [
+      {
+        "date": "2026-12-01",
+        "direction": "debit",
+        "amount": "139371.00",
+        "description": "Approved payment - Prakash Polymers",
+        "sources": [
+          "txn_032_072"
+        ]
+      },
+      {
+        "date": "2026-12-09",
+        "direction": "debit",
+        "amount": "323756.00",
+        "description": "Approved payment - Meridian Print House",
+        "sources": [
+          "txn_032_073"
+        ]
+      },
+      {
+        "date": "2026-12-20",
+        "direction": "debit",
+        "amount": "181596.00",
+        "description": "GST payment for November 2026",
+        "sources": [
+          "txn_032_071"
+        ]
+      }
+    ]
+  },
+  "decision": null,
+  "exception": {
+    "bill_id": "bill_032",
+    "reason_code": "unresolved_settlement_date",
+    "detail": "txn_032_074 is an uncleared cash record with no settlement date",
+    "source_ids": "txn_032_074"
+  }
+}

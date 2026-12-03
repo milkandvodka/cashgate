@@ -1,0 +1,140 @@
+{
+  "bill_id": "bill_055",
+  "entity_id": "ent_055",
+  "run_date": "2026-11-29",
+  "amount_due": "967872.00",
+  "due_date": "2027-01-28",
+  "evidence": {
+    "read_by_model": true,
+    "claims_accepted": []
+  },
+  "issues": [
+    {
+      "code": "pending_credit_excluded",
+      "blocking": false,
+      "message": "txn_055_070 is a pending credit and contributes no available cash",
+      "sources": [
+        "txn_055_070"
+      ]
+    },
+    {
+      "code": "unresolved_settlement_date",
+      "blocking": true,
+      "message": "txn_055_073 is an uncleared cash record with no settlement date",
+      "sources": [
+        "txn_055_073"
+      ]
+    }
+  ],
+  "cash_state": {
+    "opening_balance": "976000.00",
+    "cash_reserve": "240000.00",
+    "horizon_end": "2027-02-27",
+    "recurring": [
+      {
+        "category": "utilities",
+        "direction": "debit",
+        "amount": "14200.00",
+        "cadence": "monthly on day 15",
+        "from": "2026-11-16",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_055_050"
+      },
+      {
+        "category": "sales_settlement",
+        "direction": "credit",
+        "amount": "150727.00",
+        "cadence": "every 7 days",
+        "from": "2026-11-26",
+        "until": null,
+        "protected": false,
+        "basis": "income_min_latest3",
+        "latest_txn": "txn_055_026"
+      },
+      {
+        "category": "loan_emi",
+        "direction": "debit",
+        "amount": "31500.00",
+        "cadence": "monthly on day 15",
+        "from": "2026-11-16",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_055_044"
+      },
+      {
+        "category": "rent",
+        "direction": "debit",
+        "amount": "66600.00",
+        "cadence": "monthly on day 10",
+        "from": "2026-11-11",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_055_038"
+      },
+      {
+        "category": "software_crm",
+        "direction": "debit",
+        "amount": "4540.00",
+        "cadence": "monthly on day 6",
+        "from": "2026-11-07",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_055_062"
+      },
+      {
+        "category": "payroll",
+        "direction": "debit",
+        "amount": "262000.00",
+        "cadence": "monthly on day 28",
+        "from": "2026-11-29",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_055_032"
+      },
+      {
+        "category": "marketing",
+        "direction": "debit",
+        "amount": "43400.00",
+        "cadence": "monthly on day 21",
+        "from": "2026-11-22",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_055_056"
+      }
+    ],
+    "one_off": [
+      {
+        "date": "2026-12-07",
+        "direction": "debit",
+        "amount": "29458.00",
+        "description": "Approved payment - Nexa Industrial Tools",
+        "sources": [
+          "txn_055_072"
+        ]
+      },
+      {
+        "date": "2026-12-20",
+        "direction": "debit",
+        "amount": "50454.00",
+        "description": "GST payment for November 2026",
+        "sources": [
+          "txn_055_071"
+        ]
+      }
+    ]
+  },
+  "decision": null,
+  "exception": {
+    "bill_id": "bill_055",
+    "reason_code": "unresolved_settlement_date",
+    "detail": "txn_055_073 is an uncleared cash record with no settlement date",
+    "source_ids": "txn_055_073"
+  }
+}
