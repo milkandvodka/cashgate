@@ -1,0 +1,146 @@
+{
+  "bill_id": "bill_082",
+  "entity_id": "ent_082",
+  "run_date": "2026-11-29",
+  "amount_due": "13768497.00",
+  "due_date": "2026-12-18",
+  "evidence": {
+    "read_by_model": true,
+    "claims_accepted": []
+  },
+  "issues": [
+    {
+      "code": "pending_credit_excluded",
+      "blocking": false,
+      "message": "txn_082_076 is a pending credit and contributes no available cash",
+      "sources": [
+        "txn_082_076"
+      ]
+    },
+    {
+      "code": "irregular_stream",
+      "blocking": true,
+      "message": "debit freelance_design history supports no cadence, so its future amount is unresolved",
+      "sources": [
+        "txn_082_078",
+        "txn_082_079",
+        "txn_082_080",
+        "txn_082_081",
+        "txn_082_082"
+      ]
+    }
+  ],
+  "cash_state": {
+    "opening_balance": "7448000.00",
+    "cash_reserve": "1290000.00",
+    "horizon_end": "2027-02-27",
+    "recurring": [
+      {
+        "category": "software_design",
+        "direction": "debit",
+        "amount": "10560.00",
+        "cadence": "monthly on day 20",
+        "from": "2026-11-21",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_082_068"
+      },
+      {
+        "category": "loan_emi",
+        "direction": "debit",
+        "amount": "404100.00",
+        "cadence": "monthly on day 10",
+        "from": "2026-11-11",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_082_044"
+      },
+      {
+        "category": "marketing",
+        "direction": "debit",
+        "amount": "289000.00",
+        "cadence": "monthly on day 21",
+        "from": "2026-11-22",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_082_056"
+      },
+      {
+        "category": "software_crm",
+        "direction": "debit",
+        "amount": "23120.00",
+        "cadence": "monthly on day 4",
+        "from": "2026-11-05",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_082_062"
+      },
+      {
+        "category": "rent",
+        "direction": "debit",
+        "amount": "579400.00",
+        "cadence": "monthly on day 10",
+        "from": "2026-11-11",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_082_038"
+      },
+      {
+        "category": "sales_settlement",
+        "direction": "credit",
+        "amount": "1015146.00",
+        "cadence": "every 7 days",
+        "from": "2026-11-29",
+        "until": null,
+        "protected": false,
+        "basis": "income_min_latest3",
+        "latest_txn": "txn_082_026"
+      },
+      {
+        "category": "payroll",
+        "direction": "debit",
+        "amount": "1524000.00",
+        "cadence": "monthly on day 1",
+        "from": "2026-11-02",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_082_032"
+      },
+      {
+        "category": "utilities",
+        "direction": "debit",
+        "amount": "53700.00",
+        "cadence": "monthly on day 13",
+        "from": "2026-11-14",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_082_050"
+      }
+    ],
+    "one_off": [
+      {
+        "date": "2026-12-20",
+        "direction": "debit",
+        "amount": "393385.00",
+        "description": "GST payment for November 2026",
+        "sources": [
+          "txn_082_077"
+        ]
+      }
+    ]
+  },
+  "decision": null,
+  "exception": {
+    "bill_id": "bill_082",
+    "reason_code": "irregular_stream",
+    "detail": "debit freelance_design history supports no cadence, so its future amount is unresolved",
+    "source_ids": "txn_082_078|txn_082_079|txn_082_080|txn_082_081|txn_082_082"
+  }
+}

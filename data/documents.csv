@@ -1,0 +1,17 @@
+document_id,entity_id,bill_id,related_txn_id
+doc_003_1,ent_003,,txn_003_081
+doc_005_1,ent_005,,txn_005_087
+doc_007_1,ent_007,,txn_007_080
+doc_008_1,ent_008,,txn_008_073
+doc_010_1,ent_010,,txn_010_081
+doc_022_1,ent_022,,txn_022_079
+doc_032_1,ent_032,,txn_032_087
+doc_036_1,ent_036,,txn_036_073
+doc_055_1,ent_055,,txn_055_079
+doc_056_1,ent_056,,txn_056_080
+doc_060_1,ent_060,,txn_060_076
+doc_065_1,ent_065,,txn_065_085
+doc_068_1,ent_068,,txn_068_080
+doc_073_1,ent_073,,txn_073_086
+doc_077_1,ent_077,,txn_077_079
+doc_109_1,ent_109,,txn_109_085

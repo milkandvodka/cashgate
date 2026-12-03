@@ -1,0 +1,9 @@
+bill_id,reason_code,detail,source_ids
+bill_038,unresolved_settlement_date,txn_038_084 is an uncleared cash record with no settlement date,txn_038_084
+bill_047,irregular_stream,"debit freelance_design history supports no cadence, so its future amount is unresolved",txn_047_083|txn_047_084|txn_047_085|txn_047_086|txn_047_087
+bill_058,irregular_stream,"debit freelance_design history supports no cadence, so its future amount is unresolved",txn_058_080|txn_058_081|txn_058_082|txn_058_083|txn_058_084
+bill_074,unresolved_settlement_date,txn_074_080 is an uncleared cash record with no settlement date,txn_074_080
+bill_082,irregular_stream,"debit freelance_design history supports no cadence, so its future amount is unresolved",txn_082_078|txn_082_079|txn_082_080|txn_082_081|txn_082_082
+bill_092,unresolved_settlement_date,txn_092_071 is an uncleared cash record with no settlement date,txn_092_071
+bill_110,unresolved_settlement_date,txn_110_076 is an uncleared cash record with no settlement date,txn_110_076
+bill_118,irregular_stream,"debit freelance_design history supports no cadence, so its future amount is unresolved",txn_118_085|txn_118_086|txn_118_087|txn_118_088|txn_118_089

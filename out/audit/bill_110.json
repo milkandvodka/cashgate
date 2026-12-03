@@ -1,0 +1,158 @@
+{
+  "bill_id": "bill_110",
+  "entity_id": "ent_110",
+  "run_date": "2026-12-09",
+  "amount_due": "6179601.00",
+  "due_date": "2026-12-24",
+  "evidence": {
+    "read_by_model": true,
+    "claims_accepted": []
+  },
+  "issues": [
+    {
+      "code": "pending_credit_excluded",
+      "blocking": false,
+      "message": "txn_110_071 is a pending credit and contributes no available cash",
+      "sources": [
+        "txn_110_071"
+      ]
+    },
+    {
+      "code": "unresolved_settlement_date",
+      "blocking": true,
+      "message": "txn_110_076 is an uncleared cash record with no settlement date",
+      "sources": [
+        "txn_110_076"
+      ]
+    }
+  ],
+  "cash_state": {
+    "opening_balance": "3654000.00",
+    "cash_reserve": "750000.00",
+    "horizon_end": "2027-03-09",
+    "recurring": [
+      {
+        "category": "software_design",
+        "direction": "debit",
+        "amount": "4840.00",
+        "cadence": "monthly on day 20",
+        "from": "2026-11-21",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_110_061"
+      },
+      {
+        "category": "utilities",
+        "direction": "debit",
+        "amount": "31300.00",
+        "cadence": "monthly on day 16",
+        "from": "2026-11-17",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_110_044"
+      },
+      {
+        "category": "payroll",
+        "direction": "debit",
+        "amount": "773000.00",
+        "cadence": "monthly on day 7",
+        "from": "2026-12-08",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_110_032"
+      },
+      {
+        "category": "marketing",
+        "direction": "debit",
+        "amount": "118300.00",
+        "cadence": "monthly on day 18",
+        "from": "2026-11-19",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_110_050"
+      },
+      {
+        "category": "software_crm",
+        "direction": "debit",
+        "amount": "21420.00",
+        "cadence": "monthly on day 9",
+        "from": "2026-11-10",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_110_055"
+      },
+      {
+        "category": "sales_settlement",
+        "direction": "credit",
+        "amount": "433418.00",
+        "cadence": "every 7 days",
+        "from": "2026-12-04",
+        "until": null,
+        "protected": false,
+        "basis": "income_min_latest3",
+        "latest_txn": "txn_110_026"
+      },
+      {
+        "category": "rent",
+        "direction": "debit",
+        "amount": "204400.00",
+        "cadence": "monthly on day 5",
+        "from": "2026-12-06",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_110_038"
+      }
+    ],
+    "one_off": [
+      {
+        "date": "2026-12-20",
+        "direction": "debit",
+        "amount": "96998.00",
+        "description": "GST payment for November 2026",
+        "sources": [
+          "txn_110_072"
+        ]
+      },
+      {
+        "date": "2026-12-20",
+        "direction": "debit",
+        "amount": "158984.00",
+        "description": "Approved payment - Northwind Couriers",
+        "sources": [
+          "txn_110_074"
+        ]
+      },
+      {
+        "date": "2026-12-24",
+        "direction": "debit",
+        "amount": "239116.00",
+        "description": "Approved payment - Trident Cold Chain",
+        "sources": [
+          "txn_110_073"
+        ]
+      },
+      {
+        "date": "2026-12-30",
+        "direction": "debit",
+        "amount": "284853.42",
+        "description": "Import freight invoice (USD)",
+        "sources": [
+          "txn_110_075"
+        ]
+      }
+    ]
+  },
+  "decision": null,
+  "exception": {
+    "bill_id": "bill_110",
+    "reason_code": "unresolved_settlement_date",
+    "detail": "txn_110_076 is an uncleared cash record with no settlement date",
+    "source_ids": "txn_110_076"
+  }
+}

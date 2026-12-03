@@ -1,0 +1,9 @@
+bill_id,reason_code,detail,source_ids
+bill_038,unresolved_settlement_date,expected exception,
+bill_047,irregular_stream,expected exception,
+bill_058,irregular_stream,expected exception,
+bill_074,unresolved_settlement_date,expected exception,
+bill_082,irregular_stream,expected exception,
+bill_092,unresolved_settlement_date,expected exception,
+bill_110,unresolved_settlement_date,expected exception,
+bill_118,irregular_stream,expected exception,

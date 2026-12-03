@@ -1,0 +1,157 @@
+{
+  "bill_id": "bill_118",
+  "entity_id": "ent_118",
+  "run_date": "2026-12-01",
+  "amount_due": "463558.00",
+  "due_date": "2027-01-01",
+  "evidence": {
+    "read_by_model": true,
+    "claims_accepted": []
+  },
+  "issues": [
+    {
+      "code": "pending_credit_excluded",
+      "blocking": false,
+      "message": "txn_118_082 is a pending credit and contributes no available cash",
+      "sources": [
+        "txn_118_082"
+      ]
+    },
+    {
+      "code": "irregular_stream",
+      "blocking": true,
+      "message": "debit freelance_design history supports no cadence, so its future amount is unresolved",
+      "sources": [
+        "txn_118_085",
+        "txn_118_086",
+        "txn_118_087",
+        "txn_118_088",
+        "txn_118_089"
+      ]
+    }
+  ],
+  "cash_state": {
+    "opening_balance": "2610000.00",
+    "cash_reserve": "380000.00",
+    "horizon_end": "2027-03-01",
+    "recurring": [
+      {
+        "category": "rent",
+        "direction": "debit",
+        "amount": "122000.00",
+        "cadence": "monthly on day 10",
+        "from": "2026-11-11",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_118_037"
+      },
+      {
+        "category": "cloud_hosting",
+        "direction": "debit",
+        "amount": "65800.00",
+        "cadence": "monthly on day 8",
+        "from": "2026-11-09",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_118_061"
+      },
+      {
+        "category": "utilities",
+        "direction": "debit",
+        "amount": "19300.00",
+        "cadence": "monthly on day 16",
+        "from": "2026-11-17",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_118_049"
+      },
+      {
+        "category": "payroll",
+        "direction": "debit",
+        "amount": "564000.00",
+        "cadence": "monthly on day 1",
+        "from": "2026-11-02",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_118_031"
+      },
+      {
+        "category": "software_crm",
+        "direction": "debit",
+        "amount": "17780.00",
+        "cadence": "monthly on day 4",
+        "from": "2026-11-05",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_118_067"
+      },
+      {
+        "category": "marketing",
+        "direction": "debit",
+        "amount": "151200.00",
+        "cadence": "monthly on day 21",
+        "from": "2026-11-22",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_118_055"
+      },
+      {
+        "category": "sales_settlement",
+        "direction": "credit",
+        "amount": "343076.00",
+        "cadence": "every 7 days",
+        "from": "2026-11-28",
+        "until": null,
+        "protected": false,
+        "basis": "income_min_latest3",
+        "latest_txn": "txn_118_026"
+      },
+      {
+        "category": "software_design",
+        "direction": "debit",
+        "amount": "7020.00",
+        "cadence": "monthly on day 24",
+        "from": "2026-11-25",
+        "until": null,
+        "protected": false,
+        "basis": "fixed_history",
+        "latest_txn": "txn_118_073"
+      },
+      {
+        "category": "loan_emi",
+        "direction": "debit",
+        "amount": "69100.00",
+        "cadence": "monthly on day 10",
+        "from": "2026-11-11",
+        "until": null,
+        "protected": true,
+        "basis": "fixed_history",
+        "latest_txn": "txn_118_043"
+      }
+    ],
+    "one_off": [
+      {
+        "date": "2026-12-20",
+        "direction": "debit",
+        "amount": "113195.00",
+        "description": "GST payment for November 2026",
+        "sources": [
+          "txn_118_084"
+        ]
+      }
+    ]
+  },
+  "decision": null,
+  "exception": {
+    "bill_id": "bill_118",
+    "reason_code": "irregular_stream",
+    "detail": "debit freelance_design history supports no cadence, so its future amount is unresolved",
+    "source_ids": "txn_118_085|txn_118_086|txn_118_087|txn_118_088|txn_118_089"
+  }
+}
