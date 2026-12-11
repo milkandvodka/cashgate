@@ -1,6 +1,7 @@
 # cashgate
 
 [![CI](https://github.com/milkandvodka/cashgate/actions/workflows/ci.yml/badge.svg)](https://github.com/milkandvodka/cashgate/actions/workflows/ci.yml)
+[![Demo video](https://img.shields.io/badge/demo-2%20min%20video-red?logo=youtube)](https://youtu.be/U5IycOeSZj4)
 
 Every week, someone at a small business opens the pile of vendor bills and
 decides which to pay, when, and how. The bank balance says yes. But payroll goes
@@ -17,6 +18,10 @@ It never guesses.
 
 **Live console:** <https://milkandvodka.github.io/cashgate/>. It needs no login and
 no server; it is one HTML file built from the committed run.
+
+**Demo video (2 min):** <https://youtu.be/U5IycOeSZj4>. A narrated walk through the console:
+one bill end to end, a vendor email that tries to instruct the AI, the bills sent to a
+person, and the decision log failing its check after one row is edited.
 
 ![The payment-run console: headline, comparison with simpler controllers, and one bill's 90-day cash line against the reserve](docs/screenshots/console.png)
 
